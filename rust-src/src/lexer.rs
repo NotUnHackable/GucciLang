@@ -19,14 +19,30 @@ impl Lexer {
         keywords.insert("if".to_string(), TokenType::If);
         keywords.insert("else".to_string(), TokenType::Else);
         keywords.insert("for".to_string(), TokenType::For);
+        keywords.insert("while".to_string(), TokenType::While);
+        keywords.insert("do".to_string(), TokenType::Do);
         keywords.insert("loop".to_string(), TokenType::Loop);
         keywords.insert("break".to_string(), TokenType::Break);
         keywords.insert("continue".to_string(), TokenType::Continue);
         keywords.insert("return".to_string(), TokenType::Return);
         keywords.insert("match".to_string(), TokenType::Match);
+        keywords.insert("switch".to_string(), TokenType::Switch);
+        keywords.insert("case".to_string(), TokenType::Case);
+        keywords.insert("default".to_string(), TokenType::Default);
+        keywords.insert("try".to_string(), TokenType::Try);
+        keywords.insert("catch".to_string(), TokenType::Catch);
+        keywords.insert("finally".to_string(), TokenType::Finally);
+        keywords.insert("throw".to_string(), TokenType::Throw);
+        keywords.insert("class".to_string(), TokenType::Class);
+        keywords.insert("extends".to_string(), TokenType::Extends);
+        keywords.insert("enum".to_string(), TokenType::Enum);
+        keywords.insert("instanceof".to_string(), TokenType::Instanceof);
+        keywords.insert("typeof".to_string(), TokenType::Typeof);
+        keywords.insert("null".to_string(), TokenType::Null);
         keywords.insert("import".to_string(), TokenType::Import);
         keywords.insert("as".to_string(), TokenType::As);
         keywords.insert("from".to_string(), TokenType::From);
+        keywords.insert("in".to_string(), TokenType::In);
         keywords.insert("pkg".to_string(), TokenType::Pkg);
         keywords.insert("fuse".to_string(), TokenType::Fuse);
         keywords.insert("syntax".to_string(), TokenType::Syntax);
@@ -273,6 +289,9 @@ impl Lexer {
                 if next == '=' {
                     self.advance();
                     self.add_token(TokenType::LessEquals, "<=".to_string());
+                } else if next == '<' {
+                    self.advance();
+                    self.add_token(TokenType::LeftShift, "<<".to_string());
                 } else {
                     self.add_token(TokenType::Less, "<".to_string());
                 }
@@ -281,6 +300,9 @@ impl Lexer {
                 if next == '=' {
                     self.advance();
                     self.add_token(TokenType::GreaterEquals, ">=".to_string());
+                } else if next == '>' {
+                    self.advance();
+                    self.add_token(TokenType::RightShift, ">>".to_string());
                 } else {
                     self.add_token(TokenType::Greater, ">".to_string());
                 }
@@ -289,6 +311,8 @@ impl Lexer {
                 if next == '&' {
                     self.advance();
                     self.add_token(TokenType::And, "&&".to_string());
+                } else {
+                    self.add_token(TokenType::BitwiseAnd, "&".to_string());
                 }
             }
             '|' => {
@@ -296,8 +320,14 @@ impl Lexer {
                     self.advance();
                     self.add_token(TokenType::Or, "||".to_string());
                 } else {
-                    self.add_token(TokenType::Pipe, "|".to_string());
+                    self.add_token(TokenType::BitwiseOr, "|".to_string());
                 }
+            }
+            '^' => {
+                self.add_token(TokenType::BitwiseXor, "^".to_string());
+            }
+            '~' => {
+                self.add_token(TokenType::BitwiseNot, "~".to_string());
             }
             '?' => {
                 if next == '?' {

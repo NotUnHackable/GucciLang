@@ -277,7 +277,7 @@ main() {
         git pull origin main 2>/dev/null || git pull origin master 2>/dev/null || true
     else
         log_info "Downloading GucciLang..."
-        git clone --depth 1 https://github.com/AaryanParpani/GucciLang.git "$INSTALL_DIR/repo"
+        git clone --depth 1 https://github.com/NotUnHackable/GucciLang.git "$INSTALL_DIR/repo"
     fi
     
     # Install dependencies and build

@@ -1,0 +1,129 @@
+# String Manipulation in GucciLang
+# Demonstrates: string functions, loops, conditionals
+
+# Reverse a string
+reverseString(s) =
+    result = ""
+    i = len(s) - 1
+    while i >= 0
+        result = result + charAt(s, i)
+        i = i - 1
+    return result
+
+# Check if string is palindrome
+isPalindrome(s) =
+    cleaned = lower(replace(s, " ", ""))
+    reversed = reverseString(cleaned)
+    return cleaned == reversed
+
+# Count character occurrences
+countChar(s, char) =
+    count = 0
+    i = 0
+    while i < len(s)
+        if charAt(s, i) == char
+            count = count + 1
+        i = i + 1
+    return count
+
+# Capitalize first letter of each word
+capitalizeWords(s) =
+    words = split(s, " ")
+    result = []
+    i = 0
+    while i < len(words)
+        word = words[i]
+        if len(word) > 0
+            firstChar = upper(charAt(word, 0))
+            rest = ""
+            if len(word) > 1
+                rest = substring(word, 1, len(word))
+            push(result, firstChar + rest)
+        i = i + 1
+    return join(result, " ")
+
+# Main Demo
+print "=== String Manipulation Demo ==="
+print ""
+
+print "--- Basic Operations ---"
+greeting = "Hello, GucciLang!"
+print "Original: " + greeting
+print "Length: " + str(len(greeting))
+print "Uppercase: " + upper(greeting)
+print "Lowercase: " + lower(greeting)
+
+print ""
+print "--- Substrings ---"
+text = "The quick brown fox"
+print "Text: " + text
+print "Substring (4, 9): " + substring(text, 4, 9)
+print "First char: " + charAt(text, 0)
+print "Last char: " + charAt(text, len(text) - 1)
+
+print ""
+print "--- Searching ---"
+sentence = "To be or not to be, that is the question"
+print "Sentence: " + sentence
+print "Index of 'be': " + str(indexOf(sentence, "be"))
+print "Contains 'question': " + str(contains(sentence, "question"))
+print "Contains 'answer': " + str(contains(sentence, "answer"))
+print "Starts with 'To': " + str(startsWith(sentence, "To"))
+print "Ends with 'question': " + str(endsWith(sentence, "question"))
+
+print ""
+print "--- Replacement ---"
+original = "I love apples, apples are great!"
+print "Original: " + original
+replaced = replace(original, "apples", "oranges")
+print "Replaced: " + replaced
+
+print ""
+print "--- Trimming ---"
+padded = "   lots of spaces   "
+print "Padded: '" + padded + "'"
+print "Trimmed: '" + trim(padded) + "'"
+
+print ""
+print "--- Split & Join ---"
+csv = "apple,banana,cherry,date"
+print "CSV: " + csv
+fruits = split(csv, ",")
+print "Split into array:"
+i = 0
+while i < len(fruits)
+    print "  [" + str(i) + "] " + fruits[i]
+    i = i + 1
+joined = join(fruits, " | ")
+print "Joined: " + joined
+
+print ""
+print "--- Reverse ---"
+word = "GucciLang"
+reversed = reverseString(word)
+print "Original: " + word
+print "Reversed: " + reversed
+
+print ""
+print "--- Palindrome Check ---"
+test1 = "racecar"
+test2 = "hello"
+test3 = "A man a plan a canal Panama"
+print "'" + test1 + "' is palindrome: " + str(isPalindrome(test1))
+print "'" + test2 + "' is palindrome: " + str(isPalindrome(test2))
+print "'" + test3 + "' is palindrome: " + str(isPalindrome(test3))
+
+print ""
+print "--- Count Occurrences ---"
+sample = "banana"
+print "'" + sample + "' has " + str(countChar(sample, "a")) + " occurrences of 'a'"
+print "'" + sample + "' has " + str(countChar(sample, "n")) + " occurrences of 'n'"
+
+print ""
+print "--- Capitalize Words ---"
+phrase = "hello world from guccilang"
+print "Original: " + phrase
+print "Capitalized: " + capitalizeWords(phrase)
+
+print ""
+print "=== String Demo Complete! ==="

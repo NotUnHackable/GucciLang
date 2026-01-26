@@ -1,0 +1,226 @@
+# Data Structures in GucciLang
+# Demonstrates: arrays, functions, data structure patterns
+
+# === Helper Functions ===
+
+# Print an array nicely
+printArr(arr) =
+    result = "["
+    i = 0
+    while i < len(arr)
+        result = result + str(arr[i])
+        if i < len(arr) - 1
+            result = result + ", "
+        i = i + 1
+    result = result + "]"
+    print result
+
+# === Stack Operations (LIFO) ===
+# Using arrays - push adds to end, pop removes from end
+
+print "=== Stack (LIFO) Demo ==="
+stack = []
+print "Initial stack:"
+printArr(stack)
+
+# Push operations
+push(stack, 10)
+push(stack, 20)
+push(stack, 30)
+print "After pushing 10, 20, 30:"
+printArr(stack)
+
+# Peek (look at top)
+print "Top element (peek): " + str(stack[len(stack) - 1])
+
+# Pop operations
+popped = pop(stack)
+print "Popped: " + str(popped)
+printArr(stack)
+
+popped = pop(stack)
+print "Popped: " + str(popped)
+printArr(stack)
+
+print "Size: " + str(len(stack))
+print "Is empty: " + str(len(stack) == 0)
+
+# === Queue Operations (FIFO) ===
+# Using arrays - enqueue adds to end, dequeue removes from front
+
+print ""
+print "=== Queue (FIFO) Demo ==="
+
+# Queue helper - dequeue removes first element
+dequeue(q) =
+    if len(q) == 0
+        return null
+    first = q[0]
+    newQ = []
+    i = 1
+    while i < len(q)
+        push(newQ, q[i])
+        i = i + 1
+    # Clear original and copy back
+    while len(q) > 0
+        pop(q)
+    i = 0
+    while i < len(newQ)
+        push(q, newQ[i])
+        i = i + 1
+    return first
+
+queue = []
+print "Initial queue:"
+printArr(queue)
+
+# Enqueue operations (just push)
+push(queue, "first")
+push(queue, "second")
+push(queue, "third")
+print "After enqueuing first, second, third:"
+printArr(queue)
+
+# Front element
+print "Front: " + str(queue[0])
+
+# Dequeue operations
+removed = dequeue(queue)
+print "Dequeued: " + str(removed)
+printArr(queue)
+
+removed = dequeue(queue)
+print "Dequeued: " + str(removed)
+printArr(queue)
+
+print "Size: " + str(len(queue))
+
+# === Linked List (using arrays to simulate) ===
+# Each node is [value, nextIndex] where -1 means null
+
+print ""
+print "=== Linked List Demo (simulated) ==="
+
+# Simple linked list as array of values
+linkedList = []
+
+# Append
+push(linkedList, 100)
+push(linkedList, 200)
+push(linkedList, 300)
+
+# Prepend (insert at beginning)
+prepend(list, value) =
+    temp = []
+    push(temp, value)
+    i = 0
+    while i < len(list)
+        push(temp, list[i])
+        i = i + 1
+    # Clear and copy back
+    while len(list) > 0
+        pop(list)
+    i = 0
+    while i < len(temp)
+        push(list, temp[i])
+        i = i + 1
+
+prepend(linkedList, 50)
+print "After append(100, 200, 300) and prepend(50):"
+printArr(linkedList)
+
+print "Size: " + str(len(linkedList))
+print "Get index 2: " + str(linkedList[2])
+print "Contains 200: " + str(contains(linkedList, 200))
+print "Contains 999: " + str(contains(linkedList, 999))
+
+# Remove a value
+removeVal(list, value) =
+    temp = []
+    i = 0
+    while i < len(list)
+        if list[i] != value
+            push(temp, list[i])
+        i = i + 1
+    while len(list) > 0
+        pop(list)
+    i = 0
+    while i < len(temp)
+        push(list, temp[i])
+        i = i + 1
+
+removeVal(linkedList, 200)
+print "After removing 200:"
+printArr(linkedList)
+
+# === Set (unique values only) ===
+
+print ""
+print "=== Set Demo (unique values) ==="
+
+# Set as array - only adds if not present
+setAdd(s, value) =
+    if not contains(s, value)
+        push(s, value)
+        return true
+    return false
+
+mySet = []
+setAdd(mySet, 5)
+setAdd(mySet, 10)
+setAdd(mySet, 5)    # duplicate
+setAdd(mySet, 15)
+setAdd(mySet, 10)   # duplicate
+
+print "Added: 5, 10, 5, 15, 10"
+print "Set contents (unique only):"
+printArr(mySet)
+print "Set size: " + str(len(mySet))
+print "Contains 10: " + str(contains(mySet, 10))
+print "Contains 20: " + str(contains(mySet, 20))
+
+# === Map/Dictionary (using parallel arrays) ===
+
+print ""
+print "=== Map Demo (key-value pairs) ==="
+
+# Using two parallel arrays for keys and values
+mapKeys = []
+mapValues = []
+
+mapSet(keys, values, key, value) =
+    # Check if key exists
+    i = 0
+    while i < len(keys)
+        if keys[i] == key
+            set(values, i, value)
+            return
+        i = i + 1
+    # New key
+    push(keys, key)
+    push(values, value)
+
+mapGet(keys, values, key) =
+    i = 0
+    while i < len(keys)
+        if keys[i] == key
+            return values[i]
+        i = i + 1
+    return null
+
+mapSet(mapKeys, mapValues, "name", "Alice")
+mapSet(mapKeys, mapValues, "age", 30)
+mapSet(mapKeys, mapValues, "city", "NYC")
+
+print "Map contents:"
+print "  name: " + str(mapGet(mapKeys, mapValues, "name"))
+print "  age: " + str(mapGet(mapKeys, mapValues, "age"))
+print "  city: " + str(mapGet(mapKeys, mapValues, "city"))
+
+# Update a value
+mapSet(mapKeys, mapValues, "age", 31)
+print "After updating age:"
+print "  age: " + str(mapGet(mapKeys, mapValues, "age"))
+
+print ""
+print "=== Data Structures Demo Complete! ==="

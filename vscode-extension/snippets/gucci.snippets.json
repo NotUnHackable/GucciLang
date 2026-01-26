@@ -1,0 +1,325 @@
+{
+  "Print Statement": {
+    "prefix": ["print", "pr"],
+    "body": ["print \"${1:message}\""],
+    "description": "Print to console"
+  },
+  "Drip Statement": {
+    "prefix": ["drip", "dp"],
+    "body": ["drip(\"${1:message}\")"],
+    "description": "Drip (print with parens) to console"
+  },
+  "Variable Declaration": {
+    "prefix": ["var", "let", "lit"],
+    "body": ["${1:name} = ${2:value}"],
+    "description": "Declare a variable"
+  },
+  "Lit Variable": {
+    "prefix": "litvar",
+    "body": ["lit ${1:name} = ${2:value};"],
+    "description": "Declare a lit variable (with semicolon)"
+  },
+  "Function Definition": {
+    "prefix": ["fn", "func", "function"],
+    "body": ["${1:name}(${2:params}) =", "  ${3:body}"],
+    "description": "Define a function"
+  },
+  "Single-line Function": {
+    "prefix": ["fnl", "funcline"],
+    "body": ["${1:name}(${2:params}) = ${3:expression}"],
+    "description": "Define a single-line function"
+  },
+  "Flex Function": {
+    "prefix": "flex",
+    "body": ["flex ${1:name}(${2:params}) {", "  ${3:body}", "}"],
+    "description": "Define a flex function (block-based)"
+  },
+  "If Statement": {
+    "prefix": "if",
+    "body": ["if ${1:condition}", "  ${2:body}"],
+    "description": "If statement"
+  },
+  "If-Else Statement": {
+    "prefix": ["ife", "ifelse"],
+    "body": ["if ${1:condition}", "  ${2:body}", "else", "  ${3:elseBody}"],
+    "description": "If-else statement"
+  },
+  "If-Else If-Else Statement": {
+    "prefix": ["ifeif", "ifelif"],
+    "body": [
+      "if ${1:condition1}",
+      "  ${2:body1}",
+      "else if ${3:condition2}",
+      "  ${4:body2}",
+      "else",
+      "  ${5:elseBody}"
+    ],
+    "description": "If-else if-else statement"
+  },
+  "For Loop with Range": {
+    "prefix": ["for", "forr"],
+    "body": ["for ${1:i} ${2:1}..${3:10}", "  ${4:body}"],
+    "description": "For loop with range"
+  },
+  "For Loop with Collection": {
+    "prefix": ["forc", "foreach"],
+    "body": ["for ${1:item} ${2:collection}", "  ${3:body}"],
+    "description": "For loop with collection"
+  },
+  "While Loop": {
+    "prefix": "while",
+    "body": ["while ${1:condition}", "  ${2:body}"],
+    "description": "While loop"
+  },
+  "Do-While Loop": {
+    "prefix": ["dowhile", "do"],
+    "body": ["do", "  ${1:body}", "while ${2:condition}"],
+    "description": "Do-while loop"
+  },
+  "Loop (Infinite)": {
+    "prefix": "loop",
+    "body": ["loop", "  ${1:body}", "  if ${2:breakCondition}", "    break"],
+    "description": "Infinite loop with break condition"
+  },
+  "Switch Statement": {
+    "prefix": "switch",
+    "body": [
+      "switch ${1:value}",
+      "  case ${2:case1}",
+      "    ${3:body1}",
+      "  case ${4:case2}",
+      "    ${5:body2}",
+      "  default",
+      "    ${6:defaultBody}"
+    ],
+    "description": "Switch statement"
+  },
+  "Try-Catch": {
+    "prefix": ["try", "trycatch"],
+    "body": ["try", "  ${1:tryBody}", "catch ${2:error}", "  ${3:catchBody}"],
+    "description": "Try-catch statement"
+  },
+  "Try-Catch-Finally": {
+    "prefix": "tryf",
+    "body": [
+      "try",
+      "  ${1:tryBody}",
+      "catch ${2:error}",
+      "  ${3:catchBody}",
+      "finally",
+      "  ${4:finallyBody}"
+    ],
+    "description": "Try-catch-finally statement"
+  },
+  "Class Definition": {
+    "prefix": "class",
+    "body": [
+      "class ${1:ClassName}",
+      "  ${2:field1} ${3:Type1}",
+      "  ${4:method}(self) = ${5:body}"
+    ],
+    "description": "Define a class"
+  },
+  "Class with Inheritance": {
+    "prefix": ["classext", "classi"],
+    "body": [
+      "class ${1:ChildClass} extends ${2:ParentClass}",
+      "  ${3:field} ${4:Type}",
+      "  ${5:method}(self) = ${6:body}"
+    ],
+    "description": "Define a class with inheritance"
+  },
+  "Struct Definition": {
+    "prefix": "struct",
+    "body": [
+      "${1:StructName} { ${2:field1} ${3:Type1} ${4:field2} ${5:Type2} }"
+    ],
+    "description": "Define a struct"
+  },
+  "Struct Method": {
+    "prefix": "structm",
+    "body": ["${1:StructName}.${2:methodName}(self${3:, params}) = ${4:body}"],
+    "description": "Define a struct method"
+  },
+  "Enum Definition": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:EnumName}",
+      "  ${2:Variant1}",
+      "  ${3:Variant2}",
+      "  ${4:Variant3}"
+    ],
+    "description": "Define an enum"
+  },
+  "Enum with Data": {
+    "prefix": "enumd",
+    "body": [
+      "enum ${1:EnumName}",
+      "  ${2:Ok}(${3:value})",
+      "  ${4:Err}(${5:message})"
+    ],
+    "description": "Define an enum with associated data"
+  },
+  "Option Enum": {
+    "prefix": "option",
+    "body": ["enum Option", "  Some(value)", "  None"],
+    "description": "Define an Option type enum"
+  },
+  "Result Enum": {
+    "prefix": "result",
+    "body": ["enum Result", "  Ok(value)", "  Err(message)"],
+    "description": "Define a Result type enum"
+  },
+  "Lambda": {
+    "prefix": ["lambda", "arrow"],
+    "body": ["(${1:params}) ${2:expression}"],
+    "description": "Lambda/arrow function"
+  },
+  "Map": {
+    "prefix": "map",
+    "body": ["map(${1:array}, (${2:x}) ${3:expression})"],
+    "description": "Map over an array"
+  },
+  "Filter": {
+    "prefix": "filter",
+    "body": ["filter(${1:array}, (${2:x}) ${3:condition})"],
+    "description": "Filter an array"
+  },
+  "Reduce": {
+    "prefix": "reduce",
+    "body": [
+      "reduce(${1:array}, (${2:acc} ${3:x}) ${4:expression}, ${5:initial})"
+    ],
+    "description": "Reduce an array"
+  },
+  "Array": {
+    "prefix": "arr",
+    "body": ["[${1:items}]"],
+    "description": "Create an array"
+  },
+  "Import": {
+    "prefix": "import",
+    "body": ["import \"${1:./module}\" as ${2:moduleName}"],
+    "description": "Import a module"
+  },
+  "Package Import (npm)": {
+    "prefix": "pkgnpm",
+    "body": ["pkg from npm '${1:package}' as ${2:name}"],
+    "description": "Import from npm"
+  },
+  "Package Import (pip)": {
+    "prefix": "pkgpypi",
+    "body": ["pkg from pypi '${1:package}' as ${2:name}"],
+    "description": "Import from PyPI"
+  },
+  "Fuse Python": {
+    "prefix": "fusepy",
+    "body": ["fuse python {", "  ${1:python_code}", "}"],
+    "description": "Embed Python code"
+  },
+  "Fuse Rust": {
+    "prefix": "fuse rust",
+    "body": ["fuse rust {", "  ${1:rust_code}", "}"],
+    "description": "Embed Rust code"
+  },
+  "Ternary Expression": {
+    "prefix": ["tern", "?:"],
+    "body": ["${1:condition} ? ${2:trueValue} : ${3:falseValue}"],
+    "description": "Ternary expression"
+  },
+  "Null Coalescing": {
+    "prefix": ["??", "nullcoalesce"],
+    "body": ["${1:value} ?? ${2:default}"],
+    "description": "Null coalescing operator"
+  },
+  "Match Expression": {
+    "prefix": "match",
+    "body": [
+      "match ${1:value}",
+      "  ${2:pattern1} -> ${3:result1}",
+      "  ${4:pattern2} -> ${5:result2}",
+      "  _ -> ${6:default}"
+    ],
+    "description": "Match expression"
+  },
+  "Read File": {
+    "prefix": "readfile",
+    "body": ["${1:content} = read_file(\"${2:path}\")"],
+    "description": "Read file contents"
+  },
+  "Write File": {
+    "prefix": "writefile",
+    "body": ["write_file(\"${1:path}\", ${2:content})"],
+    "description": "Write to file"
+  },
+  "File Exists": {
+    "prefix": "fileexists",
+    "body": ["if file_exists(\"${1:path}\")", "  ${2:body}"],
+    "description": "Check if file exists"
+  },
+  "Main Function": {
+    "prefix": "main",
+    "body": ["flex main() {", "  ${1:body}", "}", "", "main()"],
+    "description": "Main function template"
+  },
+  "Class with Init": {
+    "prefix": "classfull",
+    "body": [
+      "class ${1:ClassName} {",
+      "  flex init(${2:params}) {",
+      "    self.${3:field} = ${2:params};",
+      "  }",
+      "  ",
+      "  flex ${4:methodName}(${5:params}) {",
+      "    ${6:body}",
+      "  }",
+      "}"
+    ],
+    "description": "Full class template with init and methods"
+  },
+  "Return": {
+    "prefix": "ret",
+    "body": ["return ${1:value}"],
+    "description": "Return statement"
+  },
+  "Yeet (Return)": {
+    "prefix": "yeet",
+    "body": ["yeet ${1:value};"],
+    "description": "Yeet (return) statement"
+  },
+  "New Instance": {
+    "prefix": "new",
+    "body": ["new ${1:ClassName}(${2:args})"],
+    "description": "Create new instance"
+  },
+  "Throw": {
+    "prefix": "throw",
+    "body": ["throw \"${1:error message}\""],
+    "description": "Throw an error"
+  },
+  "Assert": {
+    "prefix": "assert",
+    "body": ["assert(${1:condition}, \"${2:message}\")"],
+    "description": "Assert condition"
+  },
+  "Debug Print": {
+    "prefix": "dbg",
+    "body": ["print \"DEBUG: ${1:variable} = \" + str(${1:variable})"],
+    "description": "Debug print statement"
+  },
+  "Comment Block": {
+    "prefix": "cblock",
+    "body": [
+      "# ===================================",
+      "# ${1:Title}",
+      "# ${2:Description}",
+      "# ==================================="
+    ],
+    "description": "Comment block"
+  },
+  "Region": {
+    "prefix": "region",
+    "body": ["# region ${1:name}", "${2:content}", "# endregion"],
+    "description": "Foldable region"
+  }
+}

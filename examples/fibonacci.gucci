@@ -1,0 +1,59 @@
+# Fibonacci Sequence Example
+# Demonstrates multiple ways to compute Fibonacci numbers
+
+print "=== Fibonacci Sequence ==="
+
+# Recursive (elegant but slow)
+fib_recursive(n) =
+  if n <= 1
+    return n
+  else
+    return fib_recursive(n - 1) + fib_recursive(n - 2)
+
+print ""
+print "Recursive Fibonacci (first 15 numbers):"
+for i in 0..15
+  print "fib(" + str(i) + ") = " + str(fib_recursive(i))
+
+# Iterative (fast)
+fib_iterative(n) =
+  if n <= 1
+    return n
+  a = 0
+  b = 1
+  for i in 2..n + 1
+    temp = a + b
+    a = b
+    b = temp
+  return b
+
+print ""
+print "Iterative Fibonacci (larger numbers):"
+for i in [20, 25, 30, 35, 40]
+  print "fib(" + str(i) + ") = " + str(fib_iterative(i))
+
+# Generate sequence as array
+fib_sequence(n) =
+  if n <= 0
+    return []
+  if n == 1
+    return [0]
+  result = [0, 1]
+  for i in 2..n
+    push(result, result[i - 1] + result[i - 2])
+  return result
+
+print ""
+print "First 20 Fibonacci numbers:"
+print fib_sequence(20)
+
+# Golden ratio approximation
+print ""
+print "Golden Ratio Approximation:"
+for i in [5, 10, 15, 20]
+  seq = fib_sequence(i + 1)
+  ratio = seq[i] / seq[i - 1]
+  print "fib(" + str(i) + ") / fib(" + str(i - 1) + ") = " + str(ratio)
+
+print ""
+print "Actual Golden Ratio ≈ 1.618033988749895"

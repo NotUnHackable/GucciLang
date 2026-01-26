@@ -200,7 +200,7 @@ function Main {
         if (Test-Path $REPO_DIR) {
             Remove-Item -Path $REPO_DIR -Recurse -Force
         }
-        git clone --depth 1 https://github.com/AaryanParpani/GucciLang.git $REPO_DIR
+        git clone --depth 1 https://github.com/NotUnHackable/GucciLang.git $REPO_DIR
     }
     
     # Install dependencies and build

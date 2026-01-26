@@ -1,0 +1,304 @@
+{
+  "$schema": "vscode://schemas/color-theme",
+  "name": "GucciLang Light",
+  "type": "light",
+  "colors": {
+    "editor.background": "#fafafa",
+    "editor.foreground": "#2d2d2d",
+    "editor.lineHighlightBackground": "#f0f0f0",
+    "editor.selectionBackground": "#d0e8ff",
+    "editorCursor.foreground": "#e74c3c",
+    "editorWhitespace.foreground": "#e0e0e0",
+    "editorIndentGuide.background": "#e8e8e8",
+    "editorIndentGuide.activeBackground": "#c0c0c0",
+    "editorLineNumber.foreground": "#a0a0a0",
+    "editorLineNumber.activeForeground": "#e74c3c",
+    "editorGutter.background": "#fafafa",
+    "tab.activeBackground": "#ffffff",
+    "tab.inactiveBackground": "#f5f5f5",
+    "tab.activeForeground": "#e74c3c",
+    "tab.border": "#e0e0e0",
+    "sideBar.background": "#f5f5f5",
+    "sideBar.foreground": "#2d2d2d",
+    "sideBarTitle.foreground": "#e74c3c",
+    "statusBar.background": "#e74c3c",
+    "statusBar.foreground": "#ffffff",
+    "activityBar.background": "#f5f5f5",
+    "activityBar.foreground": "#e74c3c",
+    "titleBar.activeBackground": "#fafafa",
+    "titleBar.activeForeground": "#2d2d2d",
+    "panel.background": "#fafafa",
+    "terminal.foreground": "#2d2d2d",
+    "terminalCursor.foreground": "#e74c3c"
+  },
+  "tokenColors": [
+    {
+      "name": "Comments",
+      "scope": ["comment", "punctuation.definition.comment"],
+      "settings": {
+        "foreground": "#888888",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Strings",
+      "scope": ["string", "string.quoted"],
+      "settings": {
+        "foreground": "#16a085"
+      }
+    },
+    {
+      "name": "String Interpolation",
+      "scope": [
+        "meta.embedded.line",
+        "punctuation.definition.template-expression"
+      ],
+      "settings": {
+        "foreground": "#e67e22"
+      }
+    },
+    {
+      "name": "Numbers",
+      "scope": ["constant.numeric"],
+      "settings": {
+        "foreground": "#d35400"
+      }
+    },
+    {
+      "name": "Keywords",
+      "scope": ["keyword", "keyword.control", "keyword.declaration"],
+      "settings": {
+        "foreground": "#e74c3c",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Control Flow",
+      "scope": [
+        "keyword.control.flow",
+        "keyword.control.conditional",
+        "keyword.control.loop"
+      ],
+      "settings": {
+        "foreground": "#9b59b6",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Exception Keywords",
+      "scope": ["keyword.control.exception"],
+      "settings": {
+        "foreground": "#e74c3c"
+      }
+    },
+    {
+      "name": "Yeet and Drip",
+      "scope": ["keyword.control.yeet", "keyword.control.drip"],
+      "settings": {
+        "foreground": "#e67e22",
+        "fontStyle": "bold italic"
+      }
+    },
+    {
+      "name": "Operators",
+      "scope": ["keyword.operator"],
+      "settings": {
+        "foreground": "#3498db"
+      }
+    },
+    {
+      "name": "Comparison and Logical Operators",
+      "scope": ["keyword.operator.comparison", "keyword.operator.logical"],
+      "settings": {
+        "foreground": "#3498db"
+      }
+    },
+    {
+      "name": "Assignment",
+      "scope": ["keyword.operator.assignment"],
+      "settings": {
+        "foreground": "#3498db"
+      }
+    },
+    {
+      "name": "Types",
+      "scope": ["support.type", "storage.type"],
+      "settings": {
+        "foreground": "#2980b9",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Class Names",
+      "scope": [
+        "entity.name.type.class",
+        "entity.name.type.struct",
+        "entity.name.type.enum"
+      ],
+      "settings": {
+        "foreground": "#8e44ad",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Inherited Class",
+      "scope": ["entity.other.inherited-class"],
+      "settings": {
+        "foreground": "#9b59b6",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Enum Variants",
+      "scope": ["entity.name.type.enum-variant"],
+      "settings": {
+        "foreground": "#27ae60"
+      }
+    },
+    {
+      "name": "Function Definitions",
+      "scope": ["entity.name.function", "entity.name.function.method"],
+      "settings": {
+        "foreground": "#2980b9",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Function Calls",
+      "scope": [
+        "entity.name.function.call",
+        "entity.name.function.method-call"
+      ],
+      "settings": {
+        "foreground": "#2980b9"
+      }
+    },
+    {
+      "name": "Builtin Functions",
+      "scope": ["support.function.builtin"],
+      "settings": {
+        "foreground": "#9b59b6"
+      }
+    },
+    {
+      "name": "Builtin IO",
+      "scope": ["support.function.builtin.io"],
+      "settings": {
+        "foreground": "#d35400"
+      }
+    },
+    {
+      "name": "Builtin Math",
+      "scope": ["support.function.builtin.math"],
+      "settings": {
+        "foreground": "#3498db"
+      }
+    },
+    {
+      "name": "Builtin Collections",
+      "scope": ["support.function.builtin.collection"],
+      "settings": {
+        "foreground": "#27ae60"
+      }
+    },
+    {
+      "name": "Boolean True",
+      "scope": ["constant.language.boolean.true"],
+      "settings": {
+        "foreground": "#27ae60",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Boolean False",
+      "scope": ["constant.language.boolean.false"],
+      "settings": {
+        "foreground": "#e74c3c",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Null",
+      "scope": ["constant.language.null"],
+      "settings": {
+        "foreground": "#e74c3c",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Math Constants",
+      "scope": ["constant.language.math"],
+      "settings": {
+        "foreground": "#d35400"
+      }
+    },
+    {
+      "name": "Variables",
+      "scope": ["variable.other"],
+      "settings": {
+        "foreground": "#2d2d2d"
+      }
+    },
+    {
+      "name": "Constant Variables",
+      "scope": ["variable.other.constant"],
+      "settings": {
+        "foreground": "#d35400",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Parameters",
+      "scope": ["variable.parameter"],
+      "settings": {
+        "foreground": "#e67e22",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Self/This",
+      "scope": ["variable.language.this"],
+      "settings": {
+        "foreground": "#e74c3c",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Punctuation",
+      "scope": ["punctuation"],
+      "settings": {
+        "foreground": "#666666"
+      }
+    },
+    {
+      "name": "Brackets",
+      "scope": [
+        "punctuation.definition.block",
+        "punctuation.definition.array",
+        "punctuation.definition.parameters"
+      ],
+      "settings": {
+        "foreground": "#3498db"
+      }
+    }
+  ],
+  "semanticHighlighting": true,
+  "semanticTokenColors": {
+    "function": "#2980b9",
+    "function.declaration": {
+      "foreground": "#2980b9",
+      "bold": true
+    },
+    "class": "#8e44ad",
+    "class.declaration": {
+      "foreground": "#8e44ad",
+      "bold": true
+    },
+    "variable": "#2d2d2d",
+    "variable.readonly": "#d35400",
+    "parameter": {
+      "foreground": "#e67e22",
+      "italic": true
+    }
+  }
+}

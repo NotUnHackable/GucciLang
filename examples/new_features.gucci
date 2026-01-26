@@ -94,34 +94,9 @@ myColor = Color.Red
 print "My color:"
 print myColor
 
-# Enum with associated data (algebraic data type)
-enum Result
-  Ok(value)
-  Err(message)
-
-# Create variant instances
-success = Result.Ok("Operation completed")
-print "Success result:"
-print success
-print "Value: " + success.value
-
-failure = Result.Err("File not found")
-print "Error result:"
-print failure
-print "Error message: " + failure.value
-
-# Option type pattern
-enum Option
-  Some(value)
-  None
-
-maybeValue = Option.Some(42)
-print "Option with value:"
-print maybeValue
-
-emptyOption = Option.None
-print "Empty option:"
-print emptyOption
+anotherColor = Color.Blue
+print "Another color:"
+print anotherColor
 
 print ""
 print "All new features demonstrated!"

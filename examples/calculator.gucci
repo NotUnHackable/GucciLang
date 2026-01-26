@@ -1,0 +1,204 @@
+# Calculator in GucciLang
+# Demonstrates: functions, switch statements, math operations
+
+# Basic power function
+power(base, exp) =
+    if exp == 0
+        return 1
+    result = 1
+    i = 0
+    while i < exp
+        result = result * base
+        i = i + 1
+    return result
+
+# Calculate based on operator
+calculate(a, op, b) =
+    switch op
+        case "+"
+            return a + b
+        case "-"
+            return a - b
+        case "*"
+            return a * b
+        case "/"
+            if b == 0
+                return "Error: Division by zero"
+            return a / b
+        case "%"
+            return a % b
+        case "^"
+            return power(a, b)
+        default
+            return "Error: Unknown operator"
+
+# Square root using Newton's method
+mySqrt(n) =
+    if n < 0
+        return "Error: Cannot sqrt negative"
+    if n == 0
+        return 0
+    guess = n / 2
+    i = 0
+    while i < 20
+        guess = (guess + n / guess) / 2
+        i = i + 1
+    return guess
+
+# Absolute value
+myAbs(n) =
+    if n < 0
+        return 0 - n
+    return n
+
+# Factorial
+factorial(n) =
+    if n <= 1
+        return 1
+    result = 1
+    i = 2
+    while i <= n
+        result = result * i
+        i = i + 1
+    return result
+
+# GCD using Euclidean algorithm
+gcd(a, b) =
+    a = myAbs(a)
+    b = myAbs(b)
+    while b != 0
+        temp = b
+        b = a % b
+        a = temp
+    return a
+
+# LCM
+lcm(a, b) =
+    if a == 0 or b == 0
+        return 0
+    return myAbs(a * b) / gcd(a, b)
+
+# Is prime check
+isPrime(n) =
+    if n <= 1
+        return false
+    if n <= 3
+        return true
+    if n % 2 == 0 or n % 3 == 0
+        return false
+    i = 5
+    while i * i <= n
+        if n % i == 0 or n % (i + 2) == 0
+            return false
+        i = i + 6
+    return true
+
+# Fibonacci
+fibonacci(n) =
+    if n <= 0
+        return 0
+    if n == 1
+        return 1
+    a = 0
+    b = 1
+    idx = 2
+    while idx <= n
+        temp = a + b
+        a = b
+        b = temp
+        idx = idx + 1
+    return b
+
+# Main Demo
+print "=== Calculator Demo ==="
+print ""
+
+print "--- Basic Arithmetic ---"
+print "5 + 3 = " + str(calculate(5, "+", 3))
+print "10 - 4 = " + str(calculate(10, "-", 4))
+print "6 * 7 = " + str(calculate(6, "*", 7))
+print "20 / 4 = " + str(calculate(20, "/", 4))
+print "17 % 5 = " + str(calculate(17, "%", 5))
+print "2 ^ 8 = " + str(calculate(2, "^", 8))
+
+print ""
+print "--- Error Handling ---"
+print "10 / 0 = " + str(calculate(10, "/", 0))
+
+print ""
+print "--- Calculator Memory ---"
+memory = 0
+print "Starting with: " + str(memory)
+memory = memory + 100
+print "After +100: " + str(memory)
+memory = memory - 25
+print "After -25: " + str(memory)
+memory = memory * 2
+print "After *2: " + str(memory)
+memory = memory / 5
+print "After /5: " + str(memory)
+
+print ""
+print "--- Scientific Functions ---"
+print "sqrt(144) = " + str(mySqrt(144))
+print "sqrt(2) = " + str(mySqrt(2))
+print "abs(-42) = " + str(myAbs(-42))
+print "factorial(5) = " + str(factorial(5))
+print "factorial(10) = " + str(factorial(10))
+print "power(2, 10) = " + str(power(2, 10))
+
+print ""
+print "--- GCD and LCM ---"
+print "gcd(48, 18) = " + str(gcd(48, 18))
+print "gcd(100, 35) = " + str(gcd(100, 35))
+print "lcm(4, 6) = " + str(lcm(4, 6))
+print "lcm(21, 6) = " + str(lcm(21, 6))
+
+print ""
+print "--- Prime Numbers ---"
+print "Is 7 prime? " + str(isPrime(7))
+print "Is 12 prime? " + str(isPrime(12))
+print "Is 97 prime? " + str(isPrime(97))
+print "Is 100 prime? " + str(isPrime(100))
+
+print ""
+print "--- Fibonacci Sequence ---"
+print "First 15 Fibonacci numbers:"
+result = ""
+fibIdx = 0
+while fibIdx < 15
+    result = result + str(fibonacci(fibIdx))
+    if fibIdx < 14
+        result = result + ", "
+    fibIdx = fibIdx + 1
+print result
+
+print ""
+print "--- Expression Examples ---"
+# Compound expressions
+expr1 = (5 + 3) * 2
+print "(5 + 3) * 2 = " + str(expr1)
+
+expr2 = 100 - (20 * 4) + 5
+print "100 - (20 * 4) + 5 = " + str(expr2)
+
+expr3 = power(2, power(2, 3))
+print "2 ^ (2 ^ 3) = 2 ^ 8 = " + str(expr3)
+
+# Quadratic formula components for x^2 - 5x + 6 = 0
+# x = (5 ± sqrt(25 - 24)) / 2 = (5 ± 1) / 2
+a = 1
+b = -5
+c = 6
+discriminant = b * b - 4 * a * c
+print ""
+print "Quadratic: x^2 - 5x + 6 = 0"
+print "Discriminant: " + str(discriminant)
+sqrtDisc = mySqrt(discriminant)
+x1 = (0 - b + sqrtDisc) / (2 * a)
+x2 = (0 - b - sqrtDisc) / (2 * a)
+print "x1 = " + str(x1)
+print "x2 = " + str(x2)
+
+print ""
+print "=== Calculator Demo Complete! ==="

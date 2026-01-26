@@ -13,9 +13,11 @@ pub enum GucciValue {
     Null,
     Array(Rc<RefCell<Vec<GucciValue>>>),
     Struct(GucciStruct),
+    Class(GucciClassInstance),
     Function(GucciFunction),
     Builtin(GucciBuiltin),
     Range(GucciRange),
+    EnumVariant(GucciEnumVariant),
 }
 
 #[derive(Debug, Clone)]
@@ -48,6 +50,39 @@ impl std::fmt::Debug for GucciBuiltin {
 pub struct GucciRange {
     pub start: i64,
     pub end: i64,
+}
+
+#[derive(Debug, Clone)]
+pub struct GucciClassInstance {
+    pub class_name: String,
+    pub fields: HashMap<String, GucciValue>,
+    pub parent_class: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct GucciEnumVariant {
+    pub enum_name: String,
+    pub variant_name: String,
+    pub fields: HashMap<String, GucciValue>,
+}
+
+#[derive(Debug, Clone)]
+pub struct GucciClassDef {
+    pub name: String,
+    pub parent: Option<String>,
+    pub fields: Vec<ClassField>,
+    pub methods: HashMap<String, GucciFunction>,
+}
+
+#[derive(Debug, Clone)]
+pub struct GucciEnumDef {
+    pub name: String,
+    pub variants: HashMap<String, Vec<String>>,
+}
+
+#[derive(Debug)]
+pub enum GucciException {
+    Thrown(GucciValue),
 }
 
 #[derive(Debug)]
@@ -125,6 +160,8 @@ pub struct Interpreter {
     global_env: Rc<RefCell<Environment>>,
     struct_defs: HashMap<String, StructDeclaration>,
     method_defs: HashMap<String, HashMap<String, MethodDeclaration>>,
+    class_defs: HashMap<String, GucciClassDef>,
+    enum_defs: HashMap<String, GucciEnumDef>,
 }
 
 impl Interpreter {
@@ -134,6 +171,8 @@ impl Interpreter {
             global_env: env,
             struct_defs: HashMap::new(),
             method_defs: HashMap::new(),
+            class_defs: HashMap::new(),
+            enum_defs: HashMap::new(),
         };
         interpreter.setup_builtins();
         interpreter
@@ -169,9 +208,11 @@ impl Interpreter {
                         GucciValue::Null => "null",
                         GucciValue::Array(_) => "Array",
                         GucciValue::Struct(s) => &s.type_name,
+                        GucciValue::Class(c) => &c.class_name,
                         GucciValue::Function(_) => "Function",
                         GucciValue::Builtin(_) => "Function",
                         GucciValue::Range(_) => "Range",
+                        GucciValue::EnumVariant(v) => &v.enum_name,
                     };
                     Ok(GucciValue::String(type_name.to_string()))
                 },
@@ -257,6 +298,38 @@ impl Interpreter {
                             Ok(arr.borrow_mut().pop().unwrap_or(GucciValue::Null))
                         }
                         _ => Err("pop() requires an array".to_string()),
+                    }
+                },
+            }),
+        );
+
+        // Set function - set array element at index: set(arr, index, value)
+        self.global_env.borrow_mut().define(
+            "set".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "set".to_string(),
+                func: |_, args| {
+                    if args.len() != 3 {
+                        return Err("set() requires 3 arguments: array, index, value".to_string());
+                    }
+                    let index = match &args[1] {
+                        GucciValue::Number(n) => *n as usize,
+                        _ => return Err("set() index must be a number".to_string()),
+                    };
+                    match &args[0] {
+                        GucciValue::Array(arr) => {
+                            let mut arr_mut = arr.borrow_mut();
+                            if index >= arr_mut.len() {
+                                return Err(format!(
+                                    "Index {} out of bounds for array of length {}",
+                                    index,
+                                    arr_mut.len()
+                                ));
+                            }
+                            arr_mut[index] = args[2].clone();
+                            Ok(args[2].clone())
+                        }
+                        _ => Err("set() requires an array".to_string()),
                     }
                 },
             }),
@@ -438,13 +511,20 @@ impl Interpreter {
                     }
                     match &args[0] {
                         GucciValue::Number(n) => Ok(GucciValue::Number(*n)),
-                        GucciValue::String(s) => s
-                            .parse::<f64>()
-                            .map(GucciValue::Number)
-                            .map_err(|_| format!("Cannot convert '{}' to number", s)),
+                        GucciValue::String(s) => {
+                            let trimmed = s.trim();
+                            if trimmed.is_empty() {
+                                return Ok(GucciValue::Number(0.0));
+                            }
+                            trimmed
+                                .parse::<f64>()
+                                .map(GucciValue::Number)
+                                .map_err(|_| format!("Cannot convert '{}' to number", s))
+                        }
                         GucciValue::Boolean(b) => {
                             Ok(GucciValue::Number(if *b { 1.0 } else { 0.0 }))
                         }
+                        GucciValue::Null => Ok(GucciValue::Number(0.0)),
                         _ => Err("Cannot convert to number".to_string()),
                     }
                 },
@@ -699,6 +779,94 @@ impl Interpreter {
             }),
         );
 
+        // Substring function (alias for slice on strings)
+        self.global_env.borrow_mut().define(
+            "substring".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "substring".to_string(),
+                func: |_, args| {
+                    if args.len() < 2 {
+                        return Err("substring() requires at least 2 arguments".to_string());
+                    }
+                    let start = match &args[1] {
+                        GucciValue::Number(n) => *n as usize,
+                        _ => return Err("substring() start must be a number".to_string()),
+                    };
+                    let end = if args.len() > 2 {
+                        match &args[2] {
+                            GucciValue::Number(n) => Some(*n as usize),
+                            _ => return Err("substring() end must be a number".to_string()),
+                        }
+                    } else {
+                        None
+                    };
+                    match &args[0] {
+                        GucciValue::String(s) => {
+                            let end = end.unwrap_or(s.len());
+                            let start = start.min(s.len());
+                            let end = end.min(s.len());
+                            Ok(GucciValue::String(s[start..end].to_string()))
+                        }
+                        _ => Err("substring() requires a string".to_string()),
+                    }
+                },
+            }),
+        );
+
+        // charAt function
+        self.global_env.borrow_mut().define(
+            "charAt".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "charAt".to_string(),
+                func: |_, args| {
+                    if args.len() != 2 {
+                        return Err("charAt() requires 2 arguments: string and index".to_string());
+                    }
+                    let index = match &args[1] {
+                        GucciValue::Number(n) => *n as usize,
+                        _ => return Err("charAt() index must be a number".to_string()),
+                    };
+                    match &args[0] {
+                        GucciValue::String(s) => {
+                            if index >= s.len() {
+                                return Err(format!(
+                                    "Index {} out of bounds for string of length {}",
+                                    index,
+                                    s.len()
+                                ));
+                            }
+                            Ok(GucciValue::String(
+                                s.chars().nth(index).unwrap().to_string(),
+                            ))
+                        }
+                        _ => Err("charAt() requires a string".to_string()),
+                    }
+                },
+            }),
+        );
+
+        // indexOf function
+        self.global_env.borrow_mut().define(
+            "indexOf".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "indexOf".to_string(),
+                func: |_, args| {
+                    if args.len() != 2 {
+                        return Err("indexOf() requires 2 arguments: string and search".to_string());
+                    }
+                    match (&args[0], &args[1]) {
+                        (GucciValue::String(s), GucciValue::String(search)) => {
+                            match s.find(search.as_str()) {
+                                Some(index) => Ok(GucciValue::Number(index as f64)),
+                                None => Ok(GucciValue::Number(-1.0)),
+                            }
+                        }
+                        _ => Err("indexOf() requires strings".to_string()),
+                    }
+                },
+            }),
+        );
+
         self.global_env.borrow_mut().define(
             "trim".to_string(),
             GucciValue::Builtin(GucciBuiltin {
@@ -742,9 +910,220 @@ impl Interpreter {
                         std::io::stdout().flush().ok();
                     }
                     let mut input = String::new();
-                    match std::io::stdin().read_line(&mut input) {
+                    use std::io::BufRead;
+                    let stdin = std::io::stdin();
+                    let mut handle = stdin.lock();
+                    match handle.read_line(&mut input) {
+                        Ok(0) => Err("Unexpected end of input (EOF)".to_string()),
                         Ok(_) => Ok(GucciValue::String(input.trim().to_string())),
                         Err(e) => Err(format!("Failed to read input: {}", e)),
+                    }
+                },
+            }),
+        );
+
+        // File I/O functions
+        self.global_env.borrow_mut().define(
+            "read_file".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "read_file".to_string(),
+                func: |interp, args| {
+                    if args.is_empty() {
+                        return Err("read_file() requires 1 argument".to_string());
+                    }
+                    match &args[0] {
+                        GucciValue::String(path) => std::fs::read_to_string(path)
+                            .map(GucciValue::String)
+                            .map_err(|e| format!("Failed to read file: {}", e)),
+                        _ => Err("read_file() requires a string path".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "write_file".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "write_file".to_string(),
+                func: |interp, args| {
+                    if args.len() != 2 {
+                        return Err("write_file() requires 2 arguments".to_string());
+                    }
+                    match (&args[0], &args[1]) {
+                        (GucciValue::String(path), GucciValue::String(content)) => {
+                            std::fs::write(path, content)
+                                .map(|_| GucciValue::Boolean(true))
+                                .map_err(|e| format!("Failed to write file: {}", e))
+                        }
+                        _ => Err("write_file() requires string path and content".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "append_file".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "append_file".to_string(),
+                func: |interp, args| {
+                    if args.len() != 2 {
+                        return Err("append_file() requires 2 arguments".to_string());
+                    }
+                    match (&args[0], &args[1]) {
+                        (GucciValue::String(path), GucciValue::String(content)) => {
+                            use std::fs::OpenOptions;
+                            use std::io::Write;
+                            let mut file = OpenOptions::new()
+                                .create(true)
+                                .append(true)
+                                .open(path)
+                                .map_err(|e| format!("Failed to open file: {}", e))?;
+                            file.write_all(content.as_bytes())
+                                .map(|_| GucciValue::Boolean(true))
+                                .map_err(|e| format!("Failed to append to file: {}", e))
+                        }
+                        _ => Err("append_file() requires string path and content".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "file_exists".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "file_exists".to_string(),
+                func: |_, args| {
+                    if args.is_empty() {
+                        return Err("file_exists() requires 1 argument".to_string());
+                    }
+                    match &args[0] {
+                        GucciValue::String(path) => {
+                            Ok(GucciValue::Boolean(std::path::Path::new(path).exists()))
+                        }
+                        _ => Err("file_exists() requires a string path".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "delete_file".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "delete_file".to_string(),
+                func: |_, args| {
+                    if args.is_empty() {
+                        return Err("delete_file() requires 1 argument".to_string());
+                    }
+                    match &args[0] {
+                        GucciValue::String(path) => std::fs::remove_file(path)
+                            .map(|_| GucciValue::Boolean(true))
+                            .map_err(|e| format!("Failed to delete file: {}", e)),
+                        _ => Err("delete_file() requires a string path".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "list_dir".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "list_dir".to_string(),
+                func: |_, args| {
+                    if args.is_empty() {
+                        return Err("list_dir() requires 1 argument".to_string());
+                    }
+                    match &args[0] {
+                        GucciValue::String(path) => {
+                            let entries: Result<Vec<GucciValue>, _> = std::fs::read_dir(path)
+                                .map_err(|e| format!("Failed to read directory: {}", e))?
+                                .map(|entry| {
+                                    entry
+                                        .map(|e| {
+                                            GucciValue::String(
+                                                e.file_name().to_string_lossy().to_string(),
+                                            )
+                                        })
+                                        .map_err(|e| format!("Failed to read entry: {}", e))
+                                })
+                                .collect();
+                            entries.map(|v| GucciValue::Array(Rc::new(RefCell::new(v))))
+                        }
+                        _ => Err("list_dir() requires a string path".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "make_dir".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "make_dir".to_string(),
+                func: |_, args| {
+                    if args.is_empty() {
+                        return Err("make_dir() requires 1 argument".to_string());
+                    }
+                    match &args[0] {
+                        GucciValue::String(path) => std::fs::create_dir_all(path)
+                            .map(|_| GucciValue::Boolean(true))
+                            .map_err(|e| format!("Failed to create directory: {}", e)),
+                        _ => Err("make_dir() requires a string path".to_string()),
+                    }
+                },
+            }),
+        );
+
+        // String helper functions
+        self.global_env.borrow_mut().define(
+            "endsWith".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "endsWith".to_string(),
+                func: |_, args| {
+                    if args.len() != 2 {
+                        return Err("endsWith() requires 2 arguments".to_string());
+                    }
+                    match (&args[0], &args[1]) {
+                        (GucciValue::String(s), GucciValue::String(suffix)) => {
+                            Ok(GucciValue::Boolean(s.ends_with(suffix)))
+                        }
+                        _ => Err("endsWith() requires strings".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "startsWith".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "startsWith".to_string(),
+                func: |_, args| {
+                    if args.len() != 2 {
+                        return Err("startsWith() requires 2 arguments".to_string());
+                    }
+                    match (&args[0], &args[1]) {
+                        (GucciValue::String(s), GucciValue::String(prefix)) => {
+                            Ok(GucciValue::Boolean(s.starts_with(prefix)))
+                        }
+                        _ => Err("startsWith() requires strings".to_string()),
+                    }
+                },
+            }),
+        );
+
+        self.global_env.borrow_mut().define(
+            "replace".to_string(),
+            GucciValue::Builtin(GucciBuiltin {
+                name: "replace".to_string(),
+                func: |_, args| {
+                    if args.len() != 3 {
+                        return Err("replace() requires 3 arguments".to_string());
+                    }
+                    match (&args[0], &args[1], &args[2]) {
+                        (
+                            GucciValue::String(s),
+                            GucciValue::String(search),
+                            GucciValue::String(replacement),
+                        ) => Ok(GucciValue::String(s.replace(search, replacement))),
+                        _ => Err("replace() requires strings".to_string()),
                     }
                 },
             }),
@@ -808,8 +1187,15 @@ impl Interpreter {
             }
             Statement::IfStatement(stmt) => self.execute_if_statement(stmt, env),
             Statement::ForStatement(stmt) => self.execute_for_statement(stmt, env),
+            Statement::WhileStatement(stmt) => self.execute_while_statement(stmt, env),
+            Statement::DoWhileStatement(stmt) => self.execute_do_while_statement(stmt, env),
             Statement::LoopStatement(stmt) => self.execute_loop_statement(stmt, env),
+            Statement::SwitchStatement(stmt) => self.execute_switch_statement(stmt, env),
+            Statement::TryStatement(stmt) => self.execute_try_statement(stmt, env),
+            Statement::ThrowStatement(stmt) => self.execute_throw_statement(stmt, env),
             Statement::MatchStatement(stmt) => self.execute_match_statement(stmt, env),
+            Statement::ClassDeclaration(decl) => self.execute_class_declaration(decl, env),
+            Statement::EnumDeclaration(decl) => self.execute_enum_declaration(decl, env),
             Statement::ReturnStatement(stmt) => {
                 let value = if let Some(expr) = &stmt.value {
                     self.evaluate_expression(expr, env)?
@@ -891,6 +1277,226 @@ impl Interpreter {
         }
 
         Ok(result)
+    }
+
+    fn execute_while_statement(
+        &mut self,
+        stmt: &WhileStatement,
+        env: Rc<RefCell<Environment>>,
+    ) -> Result<GucciValue, ControlFlow> {
+        let mut result = GucciValue::Null;
+
+        loop {
+            let condition = self.evaluate_expression(&stmt.condition, Rc::clone(&env))?;
+            if !self.is_truthy(&condition) {
+                break;
+            }
+
+            let loop_env = Rc::new(RefCell::new(Environment::with_parent(Rc::clone(&env))));
+            match self.execute_block(&stmt.body, loop_env) {
+                Ok(val) => result = val,
+                Err(ControlFlow::Break) => break,
+                Err(ControlFlow::Continue) => continue,
+                Err(e) => return Err(e),
+            }
+        }
+
+        Ok(result)
+    }
+
+    fn execute_do_while_statement(
+        &mut self,
+        stmt: &DoWhileStatement,
+        env: Rc<RefCell<Environment>>,
+    ) -> Result<GucciValue, ControlFlow> {
+        let mut result = GucciValue::Null;
+
+        loop {
+            let loop_env = Rc::new(RefCell::new(Environment::with_parent(Rc::clone(&env))));
+            match self.execute_block(&stmt.body, loop_env) {
+                Ok(val) => result = val,
+                Err(ControlFlow::Break) => break,
+                Err(ControlFlow::Continue) => {}
+                Err(e) => return Err(e),
+            }
+
+            let condition = self.evaluate_expression(&stmt.condition, Rc::clone(&env))?;
+            if !self.is_truthy(&condition) {
+                break;
+            }
+        }
+
+        Ok(result)
+    }
+
+    fn execute_switch_statement(
+        &mut self,
+        stmt: &SwitchStatement,
+        env: Rc<RefCell<Environment>>,
+    ) -> Result<GucciValue, ControlFlow> {
+        let value = self.evaluate_expression(&stmt.value, Rc::clone(&env))?;
+
+        for case in &stmt.cases {
+            let case_value = self.evaluate_expression(&case.value, Rc::clone(&env))?;
+            if self.values_equal(&value, &case_value) {
+                return self.execute_block(&case.body, Rc::clone(&env));
+            }
+        }
+
+        if let Some(default) = &stmt.default {
+            return self.execute_block(default, env);
+        }
+
+        Ok(GucciValue::Null)
+    }
+
+    fn execute_try_statement(
+        &mut self,
+        stmt: &TryStatement,
+        env: Rc<RefCell<Environment>>,
+    ) -> Result<GucciValue, ControlFlow> {
+        let try_result = self.execute_block(&stmt.try_block, Rc::clone(&env));
+
+        let result = match try_result {
+            Ok(val) => Ok(val),
+            Err(ControlFlow::Return(thrown_value)) => {
+                if let Some(catch_block) = &stmt.catch_block {
+                    let catch_env =
+                        Rc::new(RefCell::new(Environment::with_parent(Rc::clone(&env))));
+                    if let Some(param) = &stmt.catch_param {
+                        catch_env.borrow_mut().define(param.clone(), thrown_value);
+                    }
+                    self.execute_block(catch_block, catch_env)
+                } else {
+                    Ok(GucciValue::Null)
+                }
+            }
+            Err(e) => Err(e),
+        };
+
+        if let Some(finally_block) = &stmt.finally_block {
+            self.execute_block(finally_block, env)?;
+        }
+
+        result
+    }
+
+    fn execute_throw_statement(
+        &mut self,
+        stmt: &ThrowStatement,
+        env: Rc<RefCell<Environment>>,
+    ) -> Result<GucciValue, ControlFlow> {
+        let value = self.evaluate_expression(&stmt.value, env)?;
+        Err(ControlFlow::Return(value))
+    }
+
+    fn execute_class_declaration(
+        &mut self,
+        decl: &ClassDeclaration,
+        _env: Rc<RefCell<Environment>>,
+    ) -> Result<GucciValue, ControlFlow> {
+        let mut methods: HashMap<String, GucciFunction> = HashMap::new();
+
+        for method in &decl.methods {
+            methods.insert(
+                method.name.clone(),
+                GucciFunction {
+                    name: method.name.clone(),
+                    params: method.params.clone(),
+                    body: method.body.clone(),
+                    closure: Rc::clone(&self.global_env),
+                },
+            );
+        }
+
+        self.class_defs.insert(
+            decl.name.clone(),
+            GucciClassDef {
+                name: decl.name.clone(),
+                parent: decl.parent.clone(),
+                fields: decl.fields.clone(),
+                methods,
+            },
+        );
+
+        Ok(GucciValue::Null)
+    }
+
+    fn execute_enum_declaration(
+        &mut self,
+        decl: &EnumDeclaration,
+        env: Rc<RefCell<Environment>>,
+    ) -> Result<GucciValue, ControlFlow> {
+        let mut variants: HashMap<String, Vec<String>> = HashMap::new();
+
+        for variant in &decl.variants {
+            variants.insert(variant.name.clone(), variant.fields.clone());
+        }
+
+        self.enum_defs.insert(
+            decl.name.clone(),
+            GucciEnumDef {
+                name: decl.name.clone(),
+                variants: variants.clone(),
+            },
+        );
+
+        // Create a struct-like object for accessing enum variants
+        let mut enum_fields: HashMap<String, GucciValue> = HashMap::new();
+        for variant in &decl.variants {
+            if variant.fields.is_empty() {
+                // Unit variant
+                enum_fields.insert(
+                    variant.name.clone(),
+                    GucciValue::EnumVariant(GucciEnumVariant {
+                        enum_name: decl.name.clone(),
+                        variant_name: variant.name.clone(),
+                        fields: HashMap::new(),
+                    }),
+                );
+            } else {
+                // Variant with fields - create a constructor function
+                let variant_name = variant.name.clone();
+                let enum_name = decl.name.clone();
+                let field_names = variant.fields.clone();
+
+                // Store variant constructor info
+                enum_fields.insert(
+                    variant.name.clone(),
+                    GucciValue::Struct(GucciStruct {
+                        type_name: format!("{}::{}", decl.name, variant.name),
+                        fields: {
+                            let mut f = HashMap::new();
+                            f.insert("__enum_name__".to_string(), GucciValue::String(enum_name));
+                            f.insert(
+                                "__variant_name__".to_string(),
+                                GucciValue::String(variant_name),
+                            );
+                            f.insert(
+                                "__field_names__".to_string(),
+                                GucciValue::Array(Rc::new(RefCell::new(
+                                    field_names
+                                        .iter()
+                                        .map(|s| GucciValue::String(s.clone()))
+                                        .collect(),
+                                ))),
+                            );
+                            f
+                        },
+                    }),
+                );
+            }
+        }
+
+        env.borrow_mut().define(
+            decl.name.clone(),
+            GucciValue::Struct(GucciStruct {
+                type_name: decl.name.clone(),
+                fields: enum_fields,
+            }),
+        );
+
+        Ok(GucciValue::Null)
     }
 
     fn execute_match_statement(
@@ -1013,6 +1619,56 @@ impl Interpreter {
                     self.evaluate_expression(&expr.alternate, env)
                 }
             }
+            Expression::NullLiteral(_) => Ok(GucciValue::Null),
+            Expression::NullCoalescing(expr) => {
+                let left = self.evaluate_expression(&expr.left, Rc::clone(&env))?;
+                if matches!(left, GucciValue::Null) {
+                    self.evaluate_expression(&expr.right, env)
+                } else {
+                    Ok(left)
+                }
+            }
+            Expression::TypeofExpression(expr) => {
+                let value = self.evaluate_expression(&expr.operand, env)?;
+                let type_name = match value {
+                    GucciValue::Number(_) => "number",
+                    GucciValue::String(_) => "string",
+                    GucciValue::Boolean(_) => "boolean",
+                    GucciValue::Null => "null",
+                    GucciValue::Array(_) => "array",
+                    GucciValue::Struct(_) => "struct",
+                    GucciValue::Class(_) => "object",
+                    GucciValue::Function(_) => "function",
+                    GucciValue::Builtin(_) => "function",
+                    GucciValue::Range(_) => "range",
+                    GucciValue::EnumVariant(_) => "enum",
+                };
+                Ok(GucciValue::String(type_name.to_string()))
+            }
+            Expression::InstanceofExpression(expr) => {
+                let left = self.evaluate_expression(&expr.left, Rc::clone(&env))?;
+                let result = match &left {
+                    GucciValue::Class(instance) => {
+                        let mut current_class = Some(instance.class_name.clone());
+                        let mut is_instance = false;
+                        while let Some(class_name) = current_class {
+                            if class_name == expr.right {
+                                is_instance = true;
+                                break;
+                            }
+                            current_class = self
+                                .class_defs
+                                .get(&class_name)
+                                .and_then(|c| c.parent.clone());
+                        }
+                        is_instance
+                    }
+                    GucciValue::Struct(s) => s.type_name == expr.right,
+                    GucciValue::EnumVariant(v) => v.enum_name == expr.right,
+                    _ => false,
+                };
+                Ok(GucciValue::Boolean(result))
+            }
             Expression::Wildcard(_) => Ok(GucciValue::Null),
         }
     }
@@ -1044,6 +1700,47 @@ impl Interpreter {
             "or" => Ok(GucciValue::Boolean(
                 self.is_truthy(&left) || self.is_truthy(&right),
             )),
+            // Bitwise operators
+            "&" => match (&left, &right) {
+                (GucciValue::Number(a), GucciValue::Number(b)) => {
+                    Ok(GucciValue::Number(((*a as i64) & (*b as i64)) as f64))
+                }
+                _ => Err(ControlFlow::Return(GucciValue::String(
+                    "Bitwise AND requires numbers".to_string(),
+                ))),
+            },
+            "|" => match (&left, &right) {
+                (GucciValue::Number(a), GucciValue::Number(b)) => {
+                    Ok(GucciValue::Number(((*a as i64) | (*b as i64)) as f64))
+                }
+                _ => Err(ControlFlow::Return(GucciValue::String(
+                    "Bitwise OR requires numbers".to_string(),
+                ))),
+            },
+            "^" => match (&left, &right) {
+                (GucciValue::Number(a), GucciValue::Number(b)) => {
+                    Ok(GucciValue::Number(((*a as i64) ^ (*b as i64)) as f64))
+                }
+                _ => Err(ControlFlow::Return(GucciValue::String(
+                    "Bitwise XOR requires numbers".to_string(),
+                ))),
+            },
+            "<<" => match (&left, &right) {
+                (GucciValue::Number(a), GucciValue::Number(b)) => {
+                    Ok(GucciValue::Number(((*a as i64) << (*b as i64)) as f64))
+                }
+                _ => Err(ControlFlow::Return(GucciValue::String(
+                    "Left shift requires numbers".to_string(),
+                ))),
+            },
+            ">>" => match (&left, &right) {
+                (GucciValue::Number(a), GucciValue::Number(b)) => {
+                    Ok(GucciValue::Number(((*a as i64) >> (*b as i64)) as f64))
+                }
+                _ => Err(ControlFlow::Return(GucciValue::String(
+                    "Right shift requires numbers".to_string(),
+                ))),
+            },
             _ => Err(ControlFlow::Return(GucciValue::String(format!(
                 "Unknown operator: {}",
                 expr.operator
@@ -1066,6 +1763,12 @@ impl Interpreter {
                 ))),
             },
             "not" | "!" => Ok(GucciValue::Boolean(!self.is_truthy(&operand))),
+            "~" => match operand {
+                GucciValue::Number(n) => Ok(GucciValue::Number(!(n as i64) as f64)),
+                _ => Err(ControlFlow::Return(GucciValue::String(
+                    "Bitwise NOT requires a number".to_string(),
+                ))),
+            },
             _ => Err(ControlFlow::Return(GucciValue::String(format!(
                 "Unknown unary operator: {}",
                 expr.operator
@@ -1078,6 +1781,47 @@ impl Interpreter {
         expr: &CallExpression,
         env: Rc<RefCell<Environment>>,
     ) -> Result<GucciValue, ControlFlow> {
+        // Check if callee is an identifier that refers to a class
+        if let Expression::Identifier(id) = &expr.callee {
+            // Check if it's a class constructor
+            if let Some(class_def) = self.class_defs.get(&id.name).cloned() {
+                let args: Result<Vec<GucciValue>, ControlFlow> = expr
+                    .arguments
+                    .iter()
+                    .map(|arg| self.evaluate_expression(arg, Rc::clone(&env)))
+                    .collect();
+                let args = args?;
+
+                // Collect all fields from parent classes
+                let mut all_fields: Vec<ClassField> = Vec::new();
+                let mut current_class = Some(class_def.clone());
+                while let Some(cls) = current_class {
+                    // Prepend parent fields (parent fields come first)
+                    let mut parent_fields = cls.fields.clone();
+                    parent_fields.append(&mut all_fields);
+                    all_fields = parent_fields;
+
+                    current_class = cls
+                        .parent
+                        .as_ref()
+                        .and_then(|p| self.class_defs.get(p).cloned());
+                }
+
+                // Create instance with fields
+                let mut fields: HashMap<String, GucciValue> = HashMap::new();
+                for (i, field) in all_fields.iter().enumerate() {
+                    let value = args.get(i).cloned().unwrap_or(GucciValue::Null);
+                    fields.insert(field.name.clone(), value);
+                }
+
+                return Ok(GucciValue::Class(GucciClassInstance {
+                    class_name: id.name.clone(),
+                    fields,
+                    parent_class: class_def.parent.clone(),
+                }));
+            }
+        }
+
         let callee = self.evaluate_expression(&expr.callee, Rc::clone(&env))?;
 
         let args: Result<Vec<GucciValue>, ControlFlow> = expr
@@ -1130,6 +1874,49 @@ impl Interpreter {
                             }
                         }
                     };
+                }
+
+                Err(ControlFlow::Return(GucciValue::String(format!(
+                    "Unknown property: {}",
+                    expr.property
+                ))))
+            }
+            GucciValue::Class(instance) => {
+                // Check for field
+                if let Some(value) = instance.fields.get(&expr.property) {
+                    return Ok(value.clone());
+                }
+
+                // Check for method in the class definition or parent classes
+                let mut current_class = Some(instance.class_name.clone());
+                while let Some(class_name) = current_class {
+                    if let Some(class_def) = self.class_defs.get(&class_name).cloned() {
+                        if let Some(method) = class_def.methods.get(&expr.property).cloned() {
+                            // Call the method with self
+                            let method_env = Rc::new(RefCell::new(Environment::with_parent(
+                                Rc::clone(&self.global_env),
+                            )));
+                            method_env
+                                .borrow_mut()
+                                .define("self".to_string(), object.clone());
+
+                            return match &method.body {
+                                FunctionBody::Expression(body_expr) => {
+                                    self.evaluate_expression(body_expr, method_env)
+                                }
+                                FunctionBody::Block(stmts) => {
+                                    match self.execute_block(stmts, method_env) {
+                                        Ok(val) => Ok(val),
+                                        Err(ControlFlow::Return(val)) => Ok(val),
+                                        Err(e) => Err(e),
+                                    }
+                                }
+                            };
+                        }
+                        current_class = class_def.parent;
+                    } else {
+                        break;
+                    }
                 }
 
                 Err(ControlFlow::Return(GucciValue::String(format!(
@@ -1271,19 +2058,56 @@ impl Interpreter {
         while let Some(c) = chars.next() {
             if c == '{' {
                 let mut expr_str = String::new();
+                let mut brace_depth = 1;
                 while let Some(&next) = chars.peek() {
                     if next == '}' {
-                        chars.next();
-                        break;
+                        brace_depth -= 1;
+                        if brace_depth == 0 {
+                            chars.next();
+                            break;
+                        }
+                    } else if next == '{' {
+                        brace_depth += 1;
                     }
                     expr_str.push(chars.next().unwrap());
                 }
 
                 // Parse and evaluate the expression
-                let value = env.borrow().get(&expr_str);
-                match value {
-                    Ok(val) => result.push_str(&self.stringify(&val)),
-                    Err(_) => result.push_str(&expr_str),
+                // First try simple variable lookup
+                if !expr_str.contains('.') && !expr_str.contains('[') && !expr_str.contains('(') {
+                    let value = env.borrow().get(&expr_str);
+                    match value {
+                        Ok(val) => result.push_str(&self.stringify(&val)),
+                        Err(_) => result.push_str(&expr_str),
+                    }
+                } else {
+                    // Parse as expression for member access like self.name
+                    use crate::lexer::Lexer;
+                    use crate::parser::Parser;
+
+                    let mut lexer = Lexer::new(&expr_str);
+                    let tokens = lexer.tokenize();
+                    let mut parser = Parser::new(tokens);
+
+                    match parser.parse() {
+                        Ok(program) => {
+                            if let Some(stmt) = program.body.first() {
+                                if let Statement::ExpressionStatement(expr_stmt) = stmt {
+                                    match self
+                                        .evaluate_expression(&expr_stmt.expression, Rc::clone(&env))
+                                    {
+                                        Ok(val) => result.push_str(&self.stringify(&val)),
+                                        Err(_) => result.push_str(&expr_str),
+                                    }
+                                } else {
+                                    result.push_str(&expr_str);
+                                }
+                            } else {
+                                result.push_str(&expr_str);
+                            }
+                        }
+                        Err(_) => result.push_str(&expr_str),
+                    }
                 }
             } else {
                 result.push(c);
@@ -1458,13 +2282,34 @@ impl Interpreter {
                 let fields: Vec<String> = s
                     .fields
                     .iter()
+                    .filter(|(k, _)| !k.starts_with("__"))
                     .map(|(k, v)| format!("{}: {}", k, self.stringify(v)))
                     .collect();
                 format!("{} {{ {} }}", s.type_name, fields.join(", "))
             }
+            GucciValue::Class(c) => {
+                let fields: Vec<String> = c
+                    .fields
+                    .iter()
+                    .map(|(k, v)| format!("{}: {}", k, self.stringify(v)))
+                    .collect();
+                format!("{} {{ {} }}", c.class_name, fields.join(", "))
+            }
             GucciValue::Function(f) => format!("<function {}>", f.name),
             GucciValue::Builtin(b) => format!("<builtin {}>", b.name),
             GucciValue::Range(r) => format!("{}..{}", r.start, r.end),
+            GucciValue::EnumVariant(v) => {
+                if v.fields.is_empty() {
+                    format!("{}.{}", v.enum_name, v.variant_name)
+                } else {
+                    let fields: Vec<String> = v
+                        .fields
+                        .iter()
+                        .map(|(k, val)| format!("{}: {}", k, self.stringify(val)))
+                        .collect();
+                    format!("{}.{}({})", v.enum_name, v.variant_name, fields.join(", "))
+                }
+            }
         }
     }
 }

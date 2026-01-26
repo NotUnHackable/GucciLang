@@ -1,0 +1,19 @@
+# Age Calculator
+
+print "--- Age Calculator ---"
+age_input = input("Enter your age: ")
+
+try
+    age = num(age_input)
+    
+    if age <= 0
+        print "Please enter a valid age greater than 0."
+    else
+        days = age * 365
+        days_leap = floor(age * 365.25)
+        
+        print "You are " + str(age) + " years old."
+        print "That means you have been on Earth for about " + str(days) + " days."
+        print "(Or " + str(days_leap) + " days if considering leap years!)"
+catch e
+    print "Error: Please enter a valid number."

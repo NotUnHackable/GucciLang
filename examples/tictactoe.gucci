@@ -1,0 +1,142 @@
+# Tic-Tac-Toe Game in GucciLang
+# Demonstrates: arrays, game logic, functions
+
+# Game state
+board = [" ", " ", " ", " ", " ", " ", " ", " ", " "]
+currentPlayer = "X"
+gameOver = false
+moveCount = 0
+
+# Get cell at row, col
+getCell(row, col) = board[row * 3 + col]
+
+# Set cell at row, col
+setCell(row, col, value) =
+    set(board, row * 3 + col, value)
+
+# Print the board
+printBoard() =
+    print "  0   1   2"
+    print "0 " + getCell(0, 0) + " | " + getCell(0, 1) + " | " + getCell(0, 2)
+    print " ---+---+---"
+    print "1 " + getCell(1, 0) + " | " + getCell(1, 1) + " | " + getCell(1, 2)
+    print " ---+---+---"
+    print "2 " + getCell(2, 0) + " | " + getCell(2, 1) + " | " + getCell(2, 2)
+
+# Check if current player wins
+checkWin(p) =
+    # Check rows
+    if getCell(0, 0) == p and getCell(0, 1) == p and getCell(0, 2) == p
+        return true
+    if getCell(1, 0) == p and getCell(1, 1) == p and getCell(1, 2) == p
+        return true
+    if getCell(2, 0) == p and getCell(2, 1) == p and getCell(2, 2) == p
+        return true
+    # Check columns
+    if getCell(0, 0) == p and getCell(1, 0) == p and getCell(2, 0) == p
+        return true
+    if getCell(0, 1) == p and getCell(1, 1) == p and getCell(2, 1) == p
+        return true
+    if getCell(0, 2) == p and getCell(1, 2) == p and getCell(2, 2) == p
+        return true
+    # Check diagonals
+    if getCell(0, 0) == p and getCell(1, 1) == p and getCell(2, 2) == p
+        return true
+    if getCell(0, 2) == p and getCell(1, 1) == p and getCell(2, 0) == p
+        return true
+    return false
+
+# Reset game
+resetGame() =
+    set(board, 0, " ")
+    set(board, 1, " ")
+    set(board, 2, " ")
+    set(board, 3, " ")
+    set(board, 4, " ")
+    set(board, 5, " ")
+    set(board, 6, " ")
+    set(board, 7, " ")
+    set(board, 8, " ")
+
+# Make a move - returns true if valid
+makeMove(row, col) =
+    if getCell(row, col) != " "
+        print "Position (" + str(row) + ", " + str(col) + ") is already taken!"
+        return false
+    
+    print ""
+    print currentPlayer + " plays at (" + str(row) + ", " + str(col) + ")"
+    setCell(row, col, currentPlayer)
+    moveCount = moveCount + 1
+    printBoard()
+    
+    if checkWin(currentPlayer)
+        print ""
+        print "*** " + currentPlayer + " WINS! ***"
+        return true
+    
+    if moveCount == 9
+        print ""
+        print "*** It's a DRAW! ***"
+        return true
+    
+    # Switch player
+    if currentPlayer == "X"
+        currentPlayer = "O"
+    else
+        currentPlayer = "X"
+    
+    return true
+
+# Main Demo
+print "=== Tic-Tac-Toe Demo ==="
+print ""
+
+print "Starting Game 1: X wins with top row!"
+printBoard()
+
+makeMove(0, 0)  # X
+makeMove(1, 1)  # O
+makeMove(0, 1)  # X
+makeMove(2, 0)  # O
+makeMove(0, 2)  # X wins!
+
+print ""
+print "--- Game 2: O Wins with diagonal ---"
+print ""
+
+# Reset for game 2
+resetGame()
+currentPlayer = "X"
+moveCount = 0
+printBoard()
+
+makeMove(1, 0)  # X
+makeMove(0, 0)  # O corner
+makeMove(0, 1)  # X
+makeMove(1, 1)  # O center
+makeMove(2, 0)  # X
+makeMove(2, 2)  # O wins diagonal! (0,0), (1,1), (2,2)
+
+print ""
+print "--- Game 3: Draw ---"
+print ""
+
+# Reset for game 3
+resetGame()
+currentPlayer = "X"
+moveCount = 0
+printBoard()
+
+makeMove(0, 0)  # X
+makeMove(0, 1)  # O
+makeMove(0, 2)  # X
+makeMove(1, 1)  # O
+makeMove(1, 0)  # X
+makeMove(1, 2)  # O
+makeMove(2, 1)  # X
+makeMove(2, 0)  # O
+makeMove(2, 2)  # X - Draw!
+
+print ""
+print "=== Tic-Tac-Toe Demo Complete! ==="

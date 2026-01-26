@@ -57,9 +57,11 @@ The installer automatically:
 
 ### Manual Installation
 
+#### Install from Source
+
 ```bash
 # Clone the repository
-git clone https://github.com/AaryanParpani/GucciLang.git
+git clone https://github.com/NotUnHackable/GucciLang.git
 cd GucciLang
 
 # Install dependencies
@@ -68,9 +70,14 @@ npm install
 # Build
 npm run build
 
-# Run
+# Run directly
 node dist/cli.js examples/hello.gucci
+
+# Or install globally
+./install-local.sh
 ```
+
+After running `install-local.sh`, the `gucci` command will be available globally.
 
 ### npm Global Install (Coming Soon)
 

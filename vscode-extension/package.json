@@ -1,0 +1,216 @@
+{
+  "name": "guccilang",
+  "displayName": "GucciLang",
+  "description": "🔥 Full language support for GucciLang - the revolutionary ultra-minimalist programming language with syntax highlighting, intellisense snippets, and code formatting",
+  "version": "1.0.0",
+  "publisher": "guccilang",
+  "author": {
+    "name": "GucciLang Team"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AaryanParpani/GucciLang"
+  },
+  "bugs": {
+    "url": "https://github.com/AaryanParpani/GucciLang/issues"
+  },
+  "homepage": "https://github.com/AaryanParpani/GucciLang#readme",
+  "galleryBanner": {
+    "color": "#1a1a2e",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Formatters",
+    "Themes"
+  ],
+  "keywords": [
+    "guccilang",
+    "gucci",
+    "programming language",
+    "syntax highlighting",
+    "minimalist"
+  ],
+  "activationEvents": [
+    "onLanguage:gucci"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "gucci",
+        "aliases": [
+          "GucciLang",
+          "gucci",
+          "Gucci"
+        ],
+        "extensions": [
+          ".gucci",
+          ".gc"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/guccilang-full.svg",
+          "dark": "./icons/guccilang-full.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "gucci",
+        "scopeName": "source.gucci",
+        "path": "./syntaxes/gucci.tmLanguage.json"
+      }
+    ],
+    "themes": [
+      {
+        "label": "GucciLang Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/guccilang-dark.json"
+      },
+      {
+        "label": "GucciLang Light",
+        "uiTheme": "vs",
+        "path": "./themes/guccilang-light.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "gucci",
+        "path": "./snippets/gucci.snippets.json"
+      }
+    ],
+    "configuration": {
+      "title": "GucciLang",
+      "properties": {
+        "guccilang.formatting.tabSize": {
+          "type": "number",
+          "default": 2,
+          "description": "Number of spaces for indentation"
+        },
+        "guccilang.formatting.insertSpaces": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use spaces for indentation instead of tabs"
+        },
+        "guccilang.linting.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable basic linting for GucciLang files"
+        },
+        "guccilang.runOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically run the file on save"
+        },
+        "guccilang.path": {
+          "type": "string",
+          "default": "gucci",
+          "description": "Path to the gucci executable"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "guccilang.runFile",
+        "title": "GucciLang: Run Current File",
+        "icon": "$(play)"
+      },
+      {
+        "command": "guccilang.runSelection",
+        "title": "GucciLang: Run Selected Code"
+      },
+      {
+        "command": "guccilang.startRepl",
+        "title": "GucciLang: Start REPL"
+      },
+      {
+        "command": "guccilang.formatDocument",
+        "title": "GucciLang: Format Document"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "when": "resourceLangId == gucci",
+          "command": "guccilang.runFile",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "when": "resourceLangId == gucci",
+          "command": "guccilang.runFile",
+          "group": "guccilang@1"
+        },
+        {
+          "when": "resourceLangId == gucci && editorHasSelection",
+          "command": "guccilang.runSelection",
+          "group": "guccilang@2"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "guccilang.runFile",
+        "key": "f5",
+        "when": "resourceLangId == gucci"
+      },
+      {
+        "command": "guccilang.runSelection",
+        "key": "shift+enter",
+        "when": "resourceLangId == gucci && editorHasSelection"
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "gucci",
+        "owner": "gucci",
+        "fileLocation": [
+          "relative",
+          "${workspaceFolder}"
+        ],
+        "pattern": {
+          "regexp": "^(.*):(\\d+):(\\d+): (error|warning): (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "gucci",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The GucciLang file to run"
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package",
+    "publish": "vsce publish"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.75.0",
+    "@vscode/vsce": "^2.22.0",
+    "typescript": "^5.0.0"
+  }
+}

@@ -18,9 +18,16 @@ pub enum Statement {
     FunctionDeclaration(FunctionDeclaration),
     StructDeclaration(StructDeclaration),
     MethodDeclaration(MethodDeclaration),
+    ClassDeclaration(ClassDeclaration),
+    EnumDeclaration(EnumDeclaration),
     IfStatement(IfStatement),
     ForStatement(ForStatement),
+    WhileStatement(WhileStatement),
+    DoWhileStatement(DoWhileStatement),
     LoopStatement(LoopStatement),
+    SwitchStatement(SwitchStatement),
+    TryStatement(TryStatement),
+    ThrowStatement(ThrowStatement),
     MatchStatement(MatchStatement),
     ReturnStatement(ReturnStatement),
     BreakStatement(BreakStatement),
@@ -111,6 +118,84 @@ pub struct LoopStatement {
 }
 
 #[derive(Debug, Clone)]
+pub struct WhileStatement {
+    pub condition: Expression,
+    pub body: Vec<Statement>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct DoWhileStatement {
+    pub body: Vec<Statement>,
+    pub condition: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct SwitchStatement {
+    pub value: Expression,
+    pub cases: Vec<SwitchCase>,
+    pub default: Option<Vec<Statement>>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct SwitchCase {
+    pub value: Expression,
+    pub body: Vec<Statement>,
+}
+
+#[derive(Debug, Clone)]
+pub struct TryStatement {
+    pub try_block: Vec<Statement>,
+    pub catch_param: Option<String>,
+    pub catch_block: Option<Vec<Statement>>,
+    pub finally_block: Option<Vec<Statement>>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ThrowStatement {
+    pub value: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ClassDeclaration {
+    pub name: String,
+    pub parent: Option<String>,
+    pub fields: Vec<ClassField>,
+    pub methods: Vec<ClassMethod>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ClassField {
+    pub name: String,
+    pub field_type: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ClassMethod {
+    pub name: String,
+    pub params: Vec<Parameter>,
+    pub body: FunctionBody,
+}
+
+#[derive(Debug, Clone)]
+pub struct EnumDeclaration {
+    pub name: String,
+    pub variants: Vec<EnumVariant>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct EnumVariant {
+    pub name: String,
+    pub fields: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
 pub struct MatchStatement {
     pub value: Expression,
     pub cases: Vec<MatchCase>,
@@ -178,6 +263,7 @@ pub enum Expression {
     NumberLiteral(NumberLiteral),
     StringLiteral(StringLiteral),
     BooleanLiteral(BooleanLiteral),
+    NullLiteral(NullLiteral),
     ArrayLiteral(ArrayLiteral),
     Identifier(Identifier),
     BinaryExpression(Box<BinaryExpression>),
@@ -190,6 +276,9 @@ pub enum Expression {
     StructInstantiation(StructInstantiation),
     LambdaExpression(Box<LambdaExpression>),
     TernaryExpression(Box<TernaryExpression>),
+    NullCoalescing(Box<NullCoalescing>),
+    TypeofExpression(Box<TypeofExpression>),
+    InstanceofExpression(Box<InstanceofExpression>),
     Wildcard(Wildcard),
 }
 
@@ -304,5 +393,30 @@ pub struct TernaryExpression {
 
 #[derive(Debug, Clone)]
 pub struct Wildcard {
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct NullLiteral {
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct NullCoalescing {
+    pub left: Expression,
+    pub right: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct TypeofExpression {
+    pub operand: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct InstanceofExpression {
+    pub left: Expression,
+    pub right: String,
     pub line: usize,
 }

@@ -57,8 +57,31 @@ impl Parser {
         if self.check(TokenType::For) {
             return Ok(Some(Statement::ForStatement(self.parse_for_statement()?)));
         }
+        if self.check(TokenType::While) {
+            return Ok(Some(Statement::WhileStatement(
+                self.parse_while_statement()?,
+            )));
+        }
+        if self.check(TokenType::Do) {
+            return Ok(Some(Statement::DoWhileStatement(
+                self.parse_do_while_statement()?,
+            )));
+        }
         if self.check(TokenType::Loop) {
             return Ok(Some(Statement::LoopStatement(self.parse_loop_statement()?)));
+        }
+        if self.check(TokenType::Switch) {
+            return Ok(Some(Statement::SwitchStatement(
+                self.parse_switch_statement()?,
+            )));
+        }
+        if self.check(TokenType::Try) {
+            return Ok(Some(Statement::TryStatement(self.parse_try_statement()?)));
+        }
+        if self.check(TokenType::Throw) {
+            return Ok(Some(Statement::ThrowStatement(
+                self.parse_throw_statement()?,
+            )));
         }
         if self.check(TokenType::Match) {
             return Ok(Some(Statement::MatchStatement(
@@ -78,6 +101,16 @@ impl Parser {
         if self.check(TokenType::Continue) {
             return Ok(Some(Statement::ContinueStatement(
                 self.parse_continue_statement()?,
+            )));
+        }
+        if self.check(TokenType::Class) {
+            return Ok(Some(Statement::ClassDeclaration(
+                self.parse_class_declaration()?,
+            )));
+        }
+        if self.check(TokenType::Enum) {
+            return Ok(Some(Statement::EnumDeclaration(
+                self.parse_enum_declaration()?,
             )));
         }
 
@@ -188,6 +221,12 @@ impl Parser {
         self.consume(TokenType::For, "Expected 'for'")?;
 
         let var_token = self.consume(TokenType::Identifier, "Expected variable name")?;
+
+        // Optional 'in' keyword
+        if self.check(TokenType::In) {
+            self.advance();
+        }
+
         let iterable = self.parse_expression()?;
         self.skip_newlines();
 
@@ -209,6 +248,271 @@ impl Parser {
         let body = self.parse_block()?;
 
         Ok(LoopStatement { body, line })
+    }
+
+    fn parse_while_statement(&mut self) -> Result<WhileStatement, String> {
+        let line = self.peek().line;
+        self.consume(TokenType::While, "Expected 'while'")?;
+
+        let condition = self.parse_expression()?;
+        self.skip_newlines();
+
+        let body = self.parse_block()?;
+
+        Ok(WhileStatement {
+            condition,
+            body,
+            line,
+        })
+    }
+
+    fn parse_do_while_statement(&mut self) -> Result<DoWhileStatement, String> {
+        let line = self.peek().line;
+        self.consume(TokenType::Do, "Expected 'do'")?;
+        self.skip_newlines();
+
+        let body = self.parse_block()?;
+
+        self.skip_newlines();
+        self.consume(TokenType::While, "Expected 'while'")?;
+        let condition = self.parse_expression()?;
+
+        Ok(DoWhileStatement {
+            body,
+            condition,
+            line,
+        })
+    }
+
+    fn parse_switch_statement(&mut self) -> Result<SwitchStatement, String> {
+        let line = self.peek().line;
+        self.consume(TokenType::Switch, "Expected 'switch'")?;
+
+        let value = self.parse_expression()?;
+        self.skip_newlines();
+
+        let mut cases: Vec<SwitchCase> = Vec::new();
+        let mut default: Option<Vec<Statement>> = None;
+
+        if self.check(TokenType::Indent) {
+            self.advance();
+
+            while !self.check(TokenType::Dedent) && !self.is_at_end() {
+                self.skip_newlines();
+                if self.check(TokenType::Dedent) {
+                    break;
+                }
+
+                if self.check(TokenType::Case) {
+                    self.advance();
+                    let case_value = self.parse_expression()?;
+                    self.skip_newlines();
+                    let case_body = self.parse_block()?;
+                    cases.push(SwitchCase {
+                        value: case_value,
+                        body: case_body,
+                    });
+                } else if self.check(TokenType::Default) {
+                    self.advance();
+                    self.skip_newlines();
+                    default = Some(self.parse_block()?);
+                } else {
+                    break;
+                }
+            }
+
+            if self.check(TokenType::Dedent) {
+                self.advance();
+            }
+        }
+
+        Ok(SwitchStatement {
+            value,
+            cases,
+            default,
+            line,
+        })
+    }
+
+    fn parse_try_statement(&mut self) -> Result<TryStatement, String> {
+        let line = self.peek().line;
+        self.consume(TokenType::Try, "Expected 'try'")?;
+        self.skip_newlines();
+
+        let try_block = self.parse_block()?;
+
+        let mut catch_param: Option<String> = None;
+        let mut catch_block: Option<Vec<Statement>> = None;
+        let mut finally_block: Option<Vec<Statement>> = None;
+
+        self.skip_newlines();
+        if self.check(TokenType::Catch) {
+            self.advance();
+            if self.check(TokenType::Identifier) {
+                catch_param = Some(self.advance().value);
+            }
+            self.skip_newlines();
+            catch_block = Some(self.parse_block()?);
+        }
+
+        self.skip_newlines();
+        if self.check(TokenType::Finally) {
+            self.advance();
+            self.skip_newlines();
+            finally_block = Some(self.parse_block()?);
+        }
+
+        Ok(TryStatement {
+            try_block,
+            catch_param,
+            catch_block,
+            finally_block,
+            line,
+        })
+    }
+
+    fn parse_throw_statement(&mut self) -> Result<ThrowStatement, String> {
+        let line = self.peek().line;
+        self.consume(TokenType::Throw, "Expected 'throw'")?;
+        let value = self.parse_expression()?;
+        Ok(ThrowStatement { value, line })
+    }
+
+    fn parse_class_declaration(&mut self) -> Result<ClassDeclaration, String> {
+        let line = self.peek().line;
+        self.consume(TokenType::Class, "Expected 'class'")?;
+
+        let name = self
+            .consume(TokenType::Identifier, "Expected class name")?
+            .value;
+
+        let parent = if self.check(TokenType::Extends) {
+            self.advance();
+            Some(
+                self.consume(TokenType::Identifier, "Expected parent class name")?
+                    .value,
+            )
+        } else {
+            None
+        };
+
+        self.skip_newlines();
+
+        let mut fields: Vec<ClassField> = Vec::new();
+        let mut methods: Vec<ClassMethod> = Vec::new();
+
+        if self.check(TokenType::Indent) {
+            self.advance();
+
+            while !self.check(TokenType::Dedent) && !self.is_at_end() {
+                self.skip_newlines();
+                if self.check(TokenType::Dedent) {
+                    break;
+                }
+
+                // Check if it's a method (has parentheses) or a field
+                let member_name = self
+                    .consume(TokenType::Identifier, "Expected field or method name")?
+                    .value;
+
+                if self.check(TokenType::LParen) {
+                    // It's a method
+                    self.advance();
+                    let params = self.parse_parameter_list()?;
+                    self.consume(TokenType::RParen, "Expected ')'")?;
+                    self.consume(TokenType::Assign, "Expected '='")?;
+                    let body = self.parse_function_body()?;
+                    methods.push(ClassMethod {
+                        name: member_name,
+                        params,
+                        body,
+                    });
+                } else {
+                    // It's a field
+                    let field_type = self
+                        .consume(TokenType::Identifier, "Expected field type")?
+                        .value;
+                    fields.push(ClassField {
+                        name: member_name,
+                        field_type,
+                    });
+                }
+
+                self.skip_newlines();
+            }
+
+            if self.check(TokenType::Dedent) {
+                self.advance();
+            }
+        }
+
+        Ok(ClassDeclaration {
+            name,
+            parent,
+            fields,
+            methods,
+            line,
+        })
+    }
+
+    fn parse_enum_declaration(&mut self) -> Result<EnumDeclaration, String> {
+        let line = self.peek().line;
+        self.consume(TokenType::Enum, "Expected 'enum'")?;
+
+        let name = self
+            .consume(TokenType::Identifier, "Expected enum name")?
+            .value;
+
+        self.skip_newlines();
+
+        let mut variants: Vec<EnumVariant> = Vec::new();
+
+        if self.check(TokenType::Indent) {
+            self.advance();
+
+            while !self.check(TokenType::Dedent) && !self.is_at_end() {
+                self.skip_newlines();
+                if self.check(TokenType::Dedent) {
+                    break;
+                }
+
+                let variant_name = self
+                    .consume(TokenType::Identifier, "Expected variant name")?
+                    .value;
+
+                let mut variant_fields: Vec<String> = Vec::new();
+                if self.check(TokenType::LParen) {
+                    self.advance();
+                    while !self.check(TokenType::RParen) && !self.is_at_end() {
+                        let field_name = self
+                            .consume(TokenType::Identifier, "Expected field name")?
+                            .value;
+                        variant_fields.push(field_name);
+                        if self.check(TokenType::Comma) {
+                            self.advance();
+                        }
+                    }
+                    self.consume(TokenType::RParen, "Expected ')'")?;
+                }
+
+                variants.push(EnumVariant {
+                    name: variant_name,
+                    fields: variant_fields,
+                });
+
+                self.skip_newlines();
+            }
+
+            if self.check(TokenType::Dedent) {
+                self.advance();
+            }
+        }
+
+        Ok(EnumDeclaration {
+            name,
+            variants,
+            line,
+        })
     }
 
     fn parse_match_statement(&mut self) -> Result<MatchStatement, String> {
@@ -521,7 +825,7 @@ impl Parser {
     }
 
     fn parse_ternary(&mut self) -> Result<Expression, String> {
-        let mut expr = self.parse_or()?;
+        let mut expr = self.parse_null_coalescing()?;
 
         if self.check(TokenType::Question) {
             let line = self.peek().line;
@@ -539,6 +843,19 @@ impl Parser {
         }
 
         Ok(expr)
+    }
+
+    fn parse_null_coalescing(&mut self) -> Result<Expression, String> {
+        let mut left = self.parse_or()?;
+
+        while self.check(TokenType::DoubleQuestion) {
+            let line = self.peek().line;
+            self.advance();
+            let right = self.parse_or()?;
+            left = Expression::NullCoalescing(Box::new(NullCoalescing { left, right, line }));
+        }
+
+        Ok(left)
     }
 
     fn parse_or(&mut self) -> Result<Expression, String> {
@@ -601,7 +918,7 @@ impl Parser {
     }
 
     fn parse_comparison(&mut self) -> Result<Expression, String> {
-        let mut left = self.parse_range()?;
+        let mut left = self.parse_bitwise_or()?;
 
         while self.check(TokenType::Less)
             || self.check(TokenType::LessEquals)
@@ -615,6 +932,83 @@ impl Parser {
                 TokenType::Greater => ">",
                 TokenType::GreaterEquals => ">=",
                 _ => unreachable!(),
+            };
+            self.advance();
+            let right = self.parse_range()?;
+            left = Expression::BinaryExpression(Box::new(BinaryExpression {
+                operator: op.to_string(),
+                left,
+                right,
+                line,
+            }));
+        }
+
+        Ok(left)
+    }
+
+    fn parse_bitwise_or(&mut self) -> Result<Expression, String> {
+        let mut left = self.parse_bitwise_xor()?;
+
+        while self.check(TokenType::BitwiseOr) {
+            let line = self.peek().line;
+            self.advance();
+            let right = self.parse_bitwise_xor()?;
+            left = Expression::BinaryExpression(Box::new(BinaryExpression {
+                operator: "|".to_string(),
+                left,
+                right,
+                line,
+            }));
+        }
+
+        Ok(left)
+    }
+
+    fn parse_bitwise_xor(&mut self) -> Result<Expression, String> {
+        let mut left = self.parse_bitwise_and()?;
+
+        while self.check(TokenType::BitwiseXor) {
+            let line = self.peek().line;
+            self.advance();
+            let right = self.parse_bitwise_and()?;
+            left = Expression::BinaryExpression(Box::new(BinaryExpression {
+                operator: "^".to_string(),
+                left,
+                right,
+                line,
+            }));
+        }
+
+        Ok(left)
+    }
+
+    fn parse_bitwise_and(&mut self) -> Result<Expression, String> {
+        let mut left = self.parse_shift()?;
+
+        while self.check(TokenType::BitwiseAnd) {
+            let line = self.peek().line;
+            self.advance();
+            let right = self.parse_shift()?;
+            left = Expression::BinaryExpression(Box::new(BinaryExpression {
+                operator: "&".to_string(),
+                left,
+                right,
+                line,
+            }));
+        }
+
+        Ok(left)
+    }
+
+    fn parse_shift(&mut self) -> Result<Expression, String> {
+        let mut left = self.parse_range()?;
+
+        while self.check(TokenType::LeftShift) || self.check(TokenType::RightShift) {
+            let line = self.peek().line;
+            let op = if self.check(TokenType::LeftShift) {
+                "<<"
+            } else {
+                ">>"
             };
             self.advance();
             let right = self.parse_range()?;
@@ -715,10 +1109,15 @@ impl Parser {
     }
 
     fn parse_unary(&mut self) -> Result<Expression, String> {
-        if self.check(TokenType::Minus) || self.check(TokenType::Not) {
+        if self.check(TokenType::Minus)
+            || self.check(TokenType::Not)
+            || self.check(TokenType::BitwiseNot)
+        {
             let line = self.peek().line;
             let op = if self.check(TokenType::Minus) {
                 "-"
+            } else if self.check(TokenType::BitwiseNot) {
+                "~"
             } else {
                 "not"
             };
@@ -726,6 +1125,17 @@ impl Parser {
             let operand = self.parse_unary()?;
             return Ok(Expression::UnaryExpression(Box::new(UnaryExpression {
                 operator: op.to_string(),
+                operand,
+                line,
+            })));
+        }
+
+        // Handle typeof
+        if self.check(TokenType::Typeof) {
+            let line = self.peek().line;
+            self.advance();
+            let operand = self.parse_unary()?;
+            return Ok(Expression::TypeofExpression(Box::new(TypeofExpression {
                 operand,
                 line,
             })));
@@ -786,6 +1196,17 @@ impl Parser {
                     index,
                     line,
                 }));
+            } else if self.check(TokenType::Instanceof) {
+                let line = self.peek().line;
+                self.advance();
+                let type_name = self
+                    .consume(TokenType::Identifier, "Expected type name")?
+                    .value;
+                expr = Expression::InstanceofExpression(Box::new(InstanceofExpression {
+                    left: expr,
+                    right: type_name,
+                    line,
+                }));
             } else if matches!(&expr, Expression::Identifier(_)) && self.can_be_argument() {
                 // Handle space-separated function calls: print "Hello"
                 let line = match &expr {
@@ -832,6 +1253,10 @@ impl Parser {
                     value: token.value == "true",
                     line: token.line,
                 }))
+            }
+            TokenType::Null => {
+                self.advance();
+                Ok(Expression::NullLiteral(NullLiteral { line: token.line }))
             }
             TokenType::Identifier => {
                 self.advance();

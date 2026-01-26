@@ -288,6 +288,111 @@ fn generate_statement(stmt: &guccilang::Statement) -> String {
         }
         Statement::FuseStatement(stmt) => format!("/* fuse {} */\n{}", stmt.language, stmt.code),
         Statement::MatchStatement(_) => "// match statement".to_string(),
+        Statement::WhileStatement(stmt) => {
+            let mut code = format!("while ({}) {{\n", generate_expression(&stmt.condition));
+            for s in &stmt.body {
+                code.push_str(&format!("  {}\n", generate_statement(s)));
+            }
+            code.push('}');
+            code
+        }
+        Statement::DoWhileStatement(stmt) => {
+            let mut code = "do {\n".to_string();
+            for s in &stmt.body {
+                code.push_str(&format!("  {}\n", generate_statement(s)));
+            }
+            code.push_str(&format!(
+                "}} while ({});",
+                generate_expression(&stmt.condition)
+            ));
+            code
+        }
+        Statement::SwitchStatement(stmt) => {
+            let mut code = format!("switch ({}) {{\n", generate_expression(&stmt.value));
+            for case in &stmt.cases {
+                code.push_str(&format!("  case {}:\n", generate_expression(&case.value)));
+                for s in &case.body {
+                    code.push_str(&format!("    {}\n", generate_statement(s)));
+                }
+                code.push_str("    break;\n");
+            }
+            if let Some(default) = &stmt.default {
+                code.push_str("  default:\n");
+                for s in default {
+                    code.push_str(&format!("    {}\n", generate_statement(s)));
+                }
+            }
+            code.push('}');
+            code
+        }
+        Statement::TryStatement(stmt) => {
+            let mut code = "try {\n".to_string();
+            for s in &stmt.try_block {
+                code.push_str(&format!("  {}\n", generate_statement(s)));
+            }
+            code.push('}');
+            if let Some(catch_block) = &stmt.catch_block {
+                let param = stmt.catch_param.as_deref().unwrap_or("error");
+                code.push_str(&format!(" catch ({}) {{\n", param));
+                for s in catch_block {
+                    code.push_str(&format!("  {}\n", generate_statement(s)));
+                }
+                code.push('}');
+            }
+            if let Some(finally_block) = &stmt.finally_block {
+                code.push_str(" finally {\n");
+                for s in finally_block {
+                    code.push_str(&format!("  {}\n", generate_statement(s)));
+                }
+                code.push('}');
+            }
+            code
+        }
+        Statement::ThrowStatement(stmt) => {
+            format!("throw {};", generate_expression(&stmt.value))
+        }
+        Statement::ClassDeclaration(decl) => {
+            let mut code = format!("class {}", decl.name);
+            if let Some(parent) = &decl.parent {
+                code.push_str(&format!(" extends {}", parent));
+            }
+            code.push_str(" {\n");
+            // Constructor
+            let field_names: Vec<String> = decl.fields.iter().map(|f| f.name.clone()).collect();
+            if !field_names.is_empty() {
+                code.push_str(&format!("  constructor({}) {{\n", field_names.join(", ")));
+                for field in &decl.fields {
+                    code.push_str(&format!("    this.{} = {};\n", field.name, field.name));
+                }
+                code.push_str("  }\n");
+            }
+            // Methods
+            for method in &decl.methods {
+                let params: Vec<String> = method.params.iter().map(|p| p.name.clone()).collect();
+                match &method.body {
+                    guccilang::FunctionBody::Expression(expr) => {
+                        code.push_str(&format!(
+                            "  {}({}) {{ return {}; }}\n",
+                            method.name,
+                            params.join(", "),
+                            generate_expression(expr)
+                        ));
+                    }
+                    guccilang::FunctionBody::Block(stmts) => {
+                        code.push_str(&format!("  {}({}) {{\n", method.name, params.join(", ")));
+                        for s in stmts {
+                            code.push_str(&format!("    {}\n", generate_statement(s)));
+                        }
+                        code.push_str("  }\n");
+                    }
+                }
+            }
+            code.push('}');
+            code
+        }
+        Statement::EnumDeclaration(decl) => {
+            format!("// enum {}", decl.name)
+        }
     }
 }
 
@@ -411,6 +516,24 @@ fn generate_expression(expr: &guccilang::Expression) -> String {
             )
         }
         Expression::Wildcard(_) => "_".to_string(),
+        Expression::NullLiteral(_) => "null".to_string(),
+        Expression::NullCoalescing(expr) => {
+            format!(
+                "({} ?? {})",
+                generate_expression(&expr.left),
+                generate_expression(&expr.right)
+            )
+        }
+        Expression::TypeofExpression(expr) => {
+            format!("(typeof {})", generate_expression(&expr.operand))
+        }
+        Expression::InstanceofExpression(expr) => {
+            format!(
+                "({} instanceof {})",
+                generate_expression(&expr.left),
+                expr.right
+            )
+        }
     }
 }
 
