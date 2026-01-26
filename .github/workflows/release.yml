@@ -1,0 +1,307 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target:
+          - x86_64-unknown-linux-gnu
+          - aarch64-unknown-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          targets: ${{ matrix.target }}
+      
+      - name: Install cross-compilation tools
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+      
+      - name: Build
+        run: |
+          cd rust-src
+          if [ "${{ matrix.target }}" = "aarch64-unknown-linux-gnu" ]; then
+            export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+          fi
+          cargo build --release --target ${{ matrix.target }}
+      
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp rust-src/target/${{ matrix.target }}/release/gucci dist/gucci-linux-${{ matrix.target == 'x86_64-unknown-linux-gnu' && 'x86_64' || 'aarch64' }}
+          chmod +x dist/gucci-*
+      
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gucci-linux-${{ matrix.target == 'x86_64-unknown-linux-gnu' && 'x86_64' || 'aarch64' }}
+          path: dist/gucci-*
+
+  build-macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        target:
+          - x86_64-apple-darwin
+          - aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          targets: ${{ matrix.target }}
+      
+      - name: Build
+        run: |
+          cd rust-src
+          cargo build --release --target ${{ matrix.target }}
+      
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp rust-src/target/${{ matrix.target }}/release/gucci dist/gucci-macos-${{ matrix.target == 'x86_64-apple-darwin' && 'x86_64' || 'aarch64' }}
+          chmod +x dist/gucci-*
+      
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gucci-macos-${{ matrix.target == 'x86_64-apple-darwin' && 'x86_64' || 'aarch64' }}
+          path: dist/gucci-*
+
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        target:
+          - x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          targets: ${{ matrix.target }}
+      
+      - name: Build
+        run: |
+          cd rust-src
+          cargo build --release --target ${{ matrix.target }}
+      
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist
+          Copy-Item "rust-src/target/${{ matrix.target }}/release/gucci.exe" "dist/gucci-windows-x86_64.exe"
+      
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gucci-windows-x86_64
+          path: dist/gucci-*
+
+  build-debian-package:
+    runs-on: ubuntu-latest
+    needs: build-linux
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Download Linux binary
+        uses: actions/download-artifact@v4.1.8
+        with:
+          name: gucci-linux-x86_64
+          path: bin
+      
+      - name: Build .deb package
+        run: |
+          mkdir -p package/DEBIAN
+          mkdir -p package/usr/bin
+          mkdir -p package/usr/share/doc/guccilang
+          
+          chmod +x bin/gucci-linux-x86_64
+          cp bin/gucci-linux-x86_64 package/usr/bin/gucci
+          
+          cat > package/DEBIAN/control << EOF
+          Package: guccilang
+          Version: ${GITHUB_REF_NAME:-1.0.0}
+          Section: devel
+          Priority: optional
+          Architecture: amd64
+          Maintainer: GucciLang Team <team@guccilang.dev>
+          Description: GucciLang Programming Language
+           Write less. Fuse everything. Run fast.
+           A revolutionary programming language with ultra-minimalist syntax.
+          EOF
+          
+          cp README.md package/usr/share/doc/guccilang/
+          
+          dpkg-deb --build package guccilang_${GITHUB_REF_NAME:-1.0.0}_amd64.deb
+      
+      - name: Upload .deb package
+        uses: actions/upload-artifact@v4
+        with:
+          name: guccilang-deb
+          path: "*.deb"
+
+  build-rpm-package:
+    runs-on: ubuntu-latest
+    needs: build-linux
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Download Linux binary
+        uses: actions/download-artifact@v4.1.8
+        with:
+          name: gucci-linux-x86_64
+          path: bin
+      
+      - name: Install RPM tools
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      
+      - name: Build .rpm package
+        run: |
+          mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          
+          chmod +x bin/gucci-linux-x86_64
+          cp bin/gucci-linux-x86_64 ~/rpmbuild/SOURCES/gucci
+          
+          cat > ~/rpmbuild/SPECS/guccilang.spec << 'EOF'
+          Name:           guccilang
+          Version:        1.0.0
+          Release:        1%{?dist}
+          Summary:        GucciLang Programming Language
+          
+          License:        MIT
+          URL:            https://github.com/NotUnHackable/GucciLang
+          
+          %description
+          Write less. Fuse everything. Run fast.
+          A revolutionary programming language with ultra-minimalist syntax.
+          
+          %install
+          mkdir -p %{buildroot}/usr/bin
+          cp %{_sourcedir}/gucci %{buildroot}/usr/bin/gucci
+          chmod 755 %{buildroot}/usr/bin/gucci
+          
+          %files
+          /usr/bin/gucci
+          EOF
+          
+          rpmbuild -bb ~/rpmbuild/SPECS/guccilang.spec
+          cp ~/rpmbuild/RPMS/x86_64/*.rpm . || cp ~/rpmbuild/RPMS/noarch/*.rpm . || true
+      
+      - name: Upload .rpm package
+        uses: actions/upload-artifact@v4
+        with:
+          name: guccilang-rpm
+          path: "*.rpm"
+
+  create-arch-pkgbuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Create PKGBUILD
+        run: |
+          mkdir -p arch
+          cat > arch/PKGBUILD << 'EOF'
+          # Maintainer: GucciLang Team <team@guccilang.dev>
+          pkgname=guccilang
+          pkgver=1.0.0
+          pkgrel=1
+          pkgdesc="Write less. Fuse everything. Run fast. A revolutionary programming language."
+          arch=('x86_64' 'aarch64')
+          url="https://github.com/NotUnHackable/GucciLang"
+          license=('MIT')
+          depends=()
+          makedepends=('rust' 'cargo')
+          source=("$pkgname-$pkgver.tar.gz::https://github.com/NotUnHackable/GucciLang/archive/v$pkgver.tar.gz")
+          sha256sums=('SKIP')
+          
+          build() {
+            cd "$srcdir/GucciLang-$pkgver/rust-src"
+            cargo build --release
+          }
+          
+          package() {
+            cd "$srcdir/GucciLang-$pkgver/rust-src"
+            install -Dm755 "target/release/gucci" "$pkgdir/usr/bin/gucci"
+            install -Dm644 "../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE" 2>/dev/null || true
+            install -Dm644 "../README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+          }
+          EOF
+      
+      - name: Upload PKGBUILD
+        uses: actions/upload-artifact@v4
+        with:
+          name: guccilang-arch-pkgbuild
+          path: arch/PKGBUILD
+
+  release:
+    runs-on: ubuntu-latest
+    needs: [build-linux, build-macos, build-windows, build-debian-package, build-rpm-package, create-arch-pkgbuild]
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4.1.8
+        with:
+          path: artifacts
+      
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            artifacts/**/*
+          body: |
+            ## GucciLang ${{ github.ref_name }}
+            
+            ### Installation
+            
+            #### One-liner (Linux/macOS)
+            ```bash
+            curl -fsSL https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash
+            ```
+            
+            #### Debian/Ubuntu
+            ```bash
+            sudo dpkg -i guccilang_${{ github.ref_name }}_amd64.deb
+            ```
+            
+            #### Fedora/RHEL
+            ```bash
+            sudo rpm -i guccilang-${{ github.ref_name }}-1.x86_64.rpm
+            ```
+            
+            #### Arch Linux
+            Download the PKGBUILD and run:
+            ```bash
+            makepkg -si
+            ```
+            
+            #### Windows
+            Download `gucci-windows-x86_64.exe` and add to your PATH.
+            
+            #### macOS
+            Download the appropriate binary for your architecture and run:
+            ```bash
+            chmod +x gucci-macos-*
+            sudo mv gucci-macos-* /usr/local/bin/gucci
+            ```
+          draft: false
+          prerelease: false

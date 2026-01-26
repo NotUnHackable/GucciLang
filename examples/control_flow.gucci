@@ -1,0 +1,100 @@
+# Control Flow Example
+# Demonstrates conditionals, loops, and pattern matching
+
+# If-else
+x = 15
+
+print "Testing x = {x}"
+if x > 10
+  print "x is greater than 10"
+else if x > 5
+  print "x is between 6 and 10"
+else
+  print "x is 5 or less"
+
+# Nested conditionals
+classify(n) =
+  if n < 0
+    return "negative"
+  else if n == 0
+    return "zero"
+  else
+    if n % 2 == 0
+      return "positive even"
+    else
+      return "positive odd"
+
+print ""
+print "Classifications:"
+print "-5: " + classify(-5)
+print "0: " + classify(0)
+print "4: " + classify(4)
+print "7: " + classify(7)
+
+# For loops with ranges
+print ""
+print "Counting 1 to 5:"
+for i 1..6
+  print "  {i}"
+
+# For loops with arrays
+colors = ["red", "green", "blue"]
+print ""
+print "Colors:"
+for color colors
+  print "  - {color}"
+
+# Nested loops
+print ""
+print "Multiplication table (1-5):"
+for i 1..6
+  row = ""
+  for j 1..6
+    row = row + str(i * j) + " "
+  print row
+
+# Loop with break
+print ""
+print "Finding first even number > 5:"
+for n 1..20
+  if n > 5 and n % 2 == 0
+    print "Found: {n}"
+    break
+
+# Loop with continue
+print ""
+print "Odd numbers only (1-10):"
+for n 1..11
+  if n % 2 == 0
+    continue
+  print n
+
+# Infinite loop with break
+print ""
+print "Countdown:"
+counter = 5
+loop
+  print counter
+  counter = counter - 1
+  if counter == 0
+    print "Blast off! 🚀"
+    break
+
+# FizzBuzz
+print ""
+print "FizzBuzz (1-20):"
+for i 1..21
+  if i % 15 == 0
+    print "FizzBuzz"
+  else if i % 3 == 0
+    print "Fizz"
+  else if i % 5 == 0
+    print "Buzz"
+  else
+    print i
+
+# Ternary expressions
+print ""
+check_sign(n) = n >= 0 ? "non-negative" : "negative"
+print "7 is " + check_sign(7)
+print "-3 is " + check_sign(-3)

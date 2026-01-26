@@ -1,0 +1,30 @@
+[package]
+name = "guccilang"
+version = "1.0.0"
+edition = "2021"
+description = "GucciLang - Write less. Fuse everything. Run fast."
+authors = ["GucciLang Team"]
+license = "MIT"
+repository = "https://github.com/NotUnHackable/GucciLang"
+keywords = ["programming-language", "interpreter", "fusion", "gucci"]
+categories = ["compilers", "development-tools"]
+readme = "../README.md"
+
+[[bin]]
+name = "gucci"
+path = "src/main.rs"
+
+[lib]
+name = "guccilang"
+path = "src/lib.rs"
+
+[dependencies]
+colored = "2.1"
+rustyline = "13.0"
+
+[dev-dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true

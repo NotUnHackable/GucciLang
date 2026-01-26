@@ -1,0 +1,15 @@
+# Hello World Example
+# The simplest GucciLang program
+
+print "Hello, World! 🔥"
+
+# Variables
+name = "GucciLang"
+version = 1.0
+
+print "Welcome to {name} v{version}!"
+
+# Simple function
+greet(who) = print "Hello, {who}!"
+
+greet("Developer")

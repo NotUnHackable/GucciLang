@@ -1,0 +1,78 @@
+# Arrays and Functional Programming
+# Demonstrates array operations and higher-order functions
+
+# Create an array
+numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+print "Original array: " + str(numbers)
+print "Length: " + str(len(numbers))
+
+# Accessing elements
+print ""
+print "First element: " + str(numbers[0])
+print "Last element: " + str(numbers[9])
+
+# Map - double each number
+doubled = map(numbers, (x) x * 2)
+print ""
+print "Doubled: " + str(doubled)
+
+# Filter - get even numbers
+evens = filter(numbers, (x) x % 2 == 0)
+print "Even numbers: " + str(evens)
+
+# Filter - get odd numbers  
+odds = filter(numbers, (x) x % 2 != 0)
+print "Odd numbers: " + str(odds)
+
+# Reduce - sum all numbers
+total = reduce(numbers, (acc x) acc + x, 0)
+print "Sum: " + str(total)
+
+# Reduce - product
+product = reduce(numbers, (acc x) acc * x, 1)
+print "Product: " + str(product)
+
+# Chaining operations: square even numbers
+result = map(filter(numbers, (x) x % 2 == 0), (x) x * x)
+print ""
+print "Squared evens: " + str(result)
+
+# Array manipulation
+fruits = ["apple", "banana", "cherry"]
+print ""
+print "Fruits: " + str(fruits)
+
+push(fruits, "date")
+print "After push: " + str(fruits)
+
+removed = pop(fruits)
+print "Popped: " + str(removed)
+print "After pop: " + str(fruits)
+
+# Slice
+slice_result = slice(numbers, 2, 7)
+print ""
+print "Slice(2, 7): " + str(slice_result)
+
+# Join and split
+words = ["Hello", "GucciLang", "World"]
+sentence = join(words, " ")
+print ""
+print "Joined: " + str(sentence)
+
+parts = split(sentence, " ")
+print "Split: " + str(parts)
+
+# Contains
+print ""
+print "Contains 'banana': " + str(contains(fruits, "banana"))
+print "Contains 'mango': " + str(contains(fruits, "mango"))
+
+# Nested arrays (2D)
+matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+print ""
+print "Matrix:"
+for row matrix
+  print "  " + str(row)
+
+print "Element [1][1] = " + str(matrix[1][1])

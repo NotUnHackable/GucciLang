@@ -1,0 +1,85 @@
+# New Language Features Example
+# Demonstrates while loops, do-while, switch, try-catch, classes, and more
+
+print "=== While Loop ==="
+counter = 0
+while counter < 5
+  print "Counter: {counter}"
+  counter = counter + 1
+
+print ""
+print "=== Do-While Loop ==="
+num = 0
+do
+  print "Num: {num}"
+  num = num + 1
+while num < 3
+
+print ""
+print "=== Switch Statement ==="
+day = 3
+switch day
+  case 1
+    print "Monday"
+  case 2
+    print "Tuesday"
+  case 3
+    print "Wednesday"
+  case 4
+    print "Thursday"
+  case 5
+    print "Friday"
+  default
+    print "Weekend"
+
+print ""
+print "=== Try-Catch-Finally ==="
+try
+  print "Attempting operation..."
+  throw "Something went wrong!"
+catch error
+  print "Caught error: {error}"
+finally
+  print "Cleanup complete"
+
+print ""
+print "=== Null Coalescing ==="
+name = null
+defaultName = "Guest"
+print "Welcome, " + (name ?? defaultName)
+actualName = "Alice"
+print "Hello, " + (actualName ?? "Unknown")
+
+print ""
+print "=== Bitwise Operations ==="
+a = 5
+b = 3
+print "5 & 3 = " + str(a & b)
+print "5 | 3 = " + str(a | b)
+print "5 ^ 3 = " + str(a ^ b)
+print "2 << 1 = " + str(2 << 1)
+print "8 >> 1 = " + str(8 >> 1)
+print "~0 = " + str(~0)
+
+print ""
+print "=== Typeof ==="
+print "typeof 42 = " + (typeof 42)
+print "typeof 'hello' = " + (typeof "hello")
+print "typeof true = " + (typeof true)
+print "typeof null = " + (typeof null)
+print "typeof [1,2,3] = " + (typeof [1, 2, 3])
+
+print ""
+print "=== Class Declaration ==="
+class Person
+  name String
+  age Int
+  greet(self) = "Hello, my name is {self.name}"
+
+person = Person("Bob", 30)
+print person.name
+print "Age: " + str(person.age)
+print person.greet
+
+print ""
+print "All new features demonstrated! 🎉"

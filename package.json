@@ -1,0 +1,30 @@
+{
+  "name": "guccilang",
+  "version": "1.0.0",
+  "description": "GucciLang - Write less. Fuse everything. Run fast.",
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "gucci": "./dist/cli.js"
+  },
+  "directories": {
+    "example": "examples",
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "test": "node --test tests/*.test.js",
+    "dev": "tsc --watch"
+  },
+  "keywords": ["programming-language", "interpreter", "fusion", "gucci"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^25.0.10",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "chalk": "^5.6.2"
+  }
+}

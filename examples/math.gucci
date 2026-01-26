@@ -1,0 +1,82 @@
+# Math Functions Example
+# Demonstrates mathematical operations in GucciLang
+
+# Basic operations
+a = 10
+b = 3
+
+print "a = {a}, b = {b}"
+print "a + b = " + str(a + b)
+print "a - b = " + str(a - b)
+print "a * b = " + str(a * b)
+print "a / b = " + str(a / b)
+print "a % b = " + str(a % b)
+print "a ** b = " + str(a ** b)
+
+# Custom math functions
+add(x y) = x + y
+subtract(x y) = x - y
+multiply(x y) = x * y
+divide(x y) = x / y
+
+print ""
+print "Custom functions:"
+print "add(5, 3) = " + str(add(5, 3))
+print "multiply(4, 7) = " + str(multiply(4, 7))
+
+# Recursive factorial
+factorial(n) =
+  if n <= 1
+    return 1
+  else
+    return n * factorial(n - 1)
+
+print ""
+print "Factorials:"
+for i 1..8
+  print "{i}! = " + str(factorial(i))
+
+# Fibonacci sequence
+fib(n) =
+  if n <= 1
+    return n
+  else
+    return fib(n - 1) + fib(n - 2)
+
+print ""
+print "Fibonacci sequence:"
+for i 0..12
+  print "fib({i}) = " + str(fib(i))
+
+# Max and Min
+numbers = [5, 2, 8, 1, 9, 3, 7, 4, 6]
+print ""
+print "Array: " + str(numbers)
+print "Max: " + str(max(numbers))
+print "Min: " + str(min(numbers))
+
+# Calculate average
+sum(arr) =
+  total = 0
+  for n arr
+    total = total + n
+  return total
+
+average(arr) = sum(arr) / len(arr)
+
+print "Average: " + str(average(numbers))
+
+# Prime check
+is_prime(n) =
+  if n < 2
+    return false
+  for i 2..n
+    if n % i == 0
+      return false
+  return true
+
+print ""
+print "Prime numbers up to 30:"
+for n 2..31
+  if is_prime(n)
+    print n

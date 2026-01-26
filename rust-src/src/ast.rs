@@ -1,0 +1,308 @@
+// GucciLang AST Node Types
+
+#[derive(Debug, Clone)]
+pub enum ASTNode {
+    Program(Program),
+    Statement(Statement),
+    Expression(Expression),
+}
+
+#[derive(Debug, Clone)]
+pub struct Program {
+    pub body: Vec<Statement>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Statement {
+    VariableDeclaration(VariableDeclaration),
+    FunctionDeclaration(FunctionDeclaration),
+    StructDeclaration(StructDeclaration),
+    MethodDeclaration(MethodDeclaration),
+    IfStatement(IfStatement),
+    ForStatement(ForStatement),
+    LoopStatement(LoopStatement),
+    MatchStatement(MatchStatement),
+    ReturnStatement(ReturnStatement),
+    BreakStatement(BreakStatement),
+    ContinueStatement(ContinueStatement),
+    ExpressionStatement(ExpressionStatement),
+    ImportStatement(ImportStatement),
+    PackageStatement(PackageStatement),
+    FuseStatement(FuseStatement),
+}
+
+#[derive(Debug, Clone)]
+pub struct VariableDeclaration {
+    pub name: String,
+    pub type_annotation: Option<String>,
+    pub value: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct FunctionDeclaration {
+    pub name: String,
+    pub params: Vec<Parameter>,
+    pub return_type: Option<String>,
+    pub body: FunctionBody,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum FunctionBody {
+    Expression(Expression),
+    Block(Vec<Statement>),
+}
+
+#[derive(Debug, Clone)]
+pub struct Parameter {
+    pub name: String,
+    pub type_annotation: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct StructDeclaration {
+    pub name: String,
+    pub fields: Vec<StructField>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct StructField {
+    pub name: String,
+    pub field_type: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct MethodDeclaration {
+    pub struct_name: String,
+    pub method_name: String,
+    pub params: Vec<Parameter>,
+    pub body: FunctionBody,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct IfStatement {
+    pub condition: Expression,
+    pub consequent: Vec<Statement>,
+    pub alternate: Option<Box<Alternate>>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum Alternate {
+    Block(Vec<Statement>),
+    IfStatement(IfStatement),
+}
+
+#[derive(Debug, Clone)]
+pub struct ForStatement {
+    pub variable: String,
+    pub iterable: Expression,
+    pub body: Vec<Statement>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct LoopStatement {
+    pub body: Vec<Statement>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct MatchStatement {
+    pub value: Expression,
+    pub cases: Vec<MatchCase>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct MatchCase {
+    pub pattern: Expression,
+    pub body: MatchCaseBody,
+}
+
+#[derive(Debug, Clone)]
+pub enum MatchCaseBody {
+    Expression(Expression),
+    Block(Vec<Statement>),
+}
+
+#[derive(Debug, Clone)]
+pub struct ReturnStatement {
+    pub value: Option<Expression>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct BreakStatement {
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ContinueStatement {
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExpressionStatement {
+    pub expression: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ImportStatement {
+    pub module: String,
+    pub alias: Option<String>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct PackageStatement {
+    pub ecosystem: String,
+    pub package_name: String,
+    pub alias: String,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct FuseStatement {
+    pub language: String,
+    pub code: String,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub enum Expression {
+    NumberLiteral(NumberLiteral),
+    StringLiteral(StringLiteral),
+    BooleanLiteral(BooleanLiteral),
+    ArrayLiteral(ArrayLiteral),
+    Identifier(Identifier),
+    BinaryExpression(Box<BinaryExpression>),
+    UnaryExpression(Box<UnaryExpression>),
+    CallExpression(Box<CallExpression>),
+    MemberExpression(Box<MemberExpression>),
+    IndexExpression(Box<IndexExpression>),
+    AssignmentExpression(Box<AssignmentExpression>),
+    RangeExpression(Box<RangeExpression>),
+    StructInstantiation(StructInstantiation),
+    LambdaExpression(Box<LambdaExpression>),
+    TernaryExpression(Box<TernaryExpression>),
+    Wildcard(Wildcard),
+}
+
+#[derive(Debug, Clone)]
+pub struct NumberLiteral {
+    pub value: f64,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct StringLiteral {
+    pub value: String,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct BooleanLiteral {
+    pub value: bool,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct ArrayLiteral {
+    pub elements: Vec<Expression>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct Identifier {
+    pub name: String,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct BinaryExpression {
+    pub operator: String,
+    pub left: Expression,
+    pub right: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct UnaryExpression {
+    pub operator: String,
+    pub operand: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct CallExpression {
+    pub callee: Expression,
+    pub arguments: Vec<Expression>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct MemberExpression {
+    pub object: Expression,
+    pub property: String,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct IndexExpression {
+    pub object: Expression,
+    pub index: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct AssignmentExpression {
+    pub name: String,
+    pub operator: String,
+    pub value: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct RangeExpression {
+    pub start: Expression,
+    pub end: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct StructInstantiation {
+    pub struct_name: String,
+    pub fields: Vec<StructFieldValue>,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct StructFieldValue {
+    pub name: String,
+    pub value: Expression,
+}
+
+#[derive(Debug, Clone)]
+pub struct LambdaExpression {
+    pub params: Vec<Parameter>,
+    pub body: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct TernaryExpression {
+    pub condition: Expression,
+    pub consequent: Expression,
+    pub alternate: Expression,
+    pub line: usize,
+}
+
+#[derive(Debug, Clone)]
+pub struct Wildcard {
+    pub line: usize,
+}

@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-action@stable
+      
+      - name: Build
+        run: |
+          cd rust-src
+          cargo build --verbose
+      
+      - name: Run tests
+        run: |
+          cd rust-src
+          cargo test --verbose
+      
+      - name: Test examples (Linux/macOS)
+        if: matrix.os != 'windows-latest'
+        run: |
+          cd rust-src
+          cargo run -- run ../examples/hello.gucci
+          cargo run -- run ../examples/math.gucci
+          cargo run -- run ../examples/control_flow.gucci
+      
+      - name: Test examples (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          cd rust-src
+          cargo run -- run ../examples/hello.gucci
+          cargo run -- run ../examples/math.gucci
+          cargo run -- run ../examples/control_flow.gucci
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          components: clippy, rustfmt
+      
+      - name: Check formatting
+        run: |
+          cd rust-src
+          cargo fmt --check
+      
+      - name: Run Clippy
+        run: |
+          cd rust-src
+          cargo clippy -- -D warnings

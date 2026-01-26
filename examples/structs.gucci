@@ -1,0 +1,102 @@
+# Structs and Methods Example
+# Demonstrates object-oriented features in GucciLang
+
+# Define a struct
+Person { name String age Int }
+
+# Create instances
+alice = Person { name "Alice" age 30 }
+bob = Person { name "Bob" age 25 }
+
+print "People:"
+print alice
+print bob
+
+# Accessing fields
+print ""
+print "Alice's name: " + alice.name
+print "Bob's age: " + str(bob.age)
+
+# Define methods for the struct
+Person.greet(self) = print "Hi, I'm {self.name}!"
+
+Person.is_adult(self) = self.age >= 18
+
+Person.birthday(self) =
+  print "{self.name} is having a birthday!"
+  return Person { name self.name age self.age + 1 }
+
+# Call methods
+print ""
+alice.greet
+bob.greet
+
+print ""
+print "Is Alice an adult? " + str(alice.is_adult)
+
+# More complex struct
+Rectangle { width Int height Int }
+
+Rectangle.area(self) = self.width * self.height
+Rectangle.perimeter(self) = 2 * (self.width + self.height)
+Rectangle.is_square(self) = self.width == self.height
+
+rect = Rectangle { width 10 height 5 }
+square = Rectangle { width 7 height 7 }
+
+print ""
+print "Rectangle: " + str(rect.width) + "x" + str(rect.height)
+print "Area: " + str(rect.area)
+print "Perimeter: " + str(rect.perimeter)
+print "Is square? " + str(rect.is_square)
+
+print ""
+print "Square: " + str(square.width) + "x" + str(square.height)
+print "Area: " + str(square.area)
+print "Is square? " + str(square.is_square)
+
+# Point and Vector example
+Point { x Int y Int }
+
+Point.distance_from_origin(self) = sqrt(self.x * self.x + self.y * self.y)
+
+Point.add(self other) = Point { x self.x + other.x y self.y + other.y }
+
+p1 = Point { x 3 y 4 }
+p2 = Point { x 1 y 2 }
+
+print ""
+print "Point p1: (" + str(p1.x) + ", " + str(p1.y) + ")"
+print "Distance from origin: " + str(p1.distance_from_origin)
+
+# Bank Account example
+Account { owner String balance Int }
+
+Account.deposit(self amount) =
+  if amount > 0
+    return Account { owner self.owner balance self.balance + amount }
+  else
+    print "Invalid deposit amount"
+    return self
+
+Account.withdraw(self amount) =
+  if amount > self.balance
+    print "Insufficient funds!"
+    return self
+  else
+    return Account { owner self.owner balance self.balance - amount }
+
+Account.show(self) = print "{self.owner}: ${self.balance}"
+
+print ""
+print "Bank Account Demo:"
+account = Account { owner "Charlie" balance 1000 }
+account.show
+
+account = account.deposit(500)
+print "After depositing $500:"
+account.show
+
+account = account.withdraw(200)
+print "After withdrawing $200:"
+account.show
