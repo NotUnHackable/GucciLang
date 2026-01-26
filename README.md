@@ -2,10 +2,10 @@
 
 **Write less. Fuse everything. Run fast.**
 
-GucciLang is a revolutionary programming language featuring ultra-minimalist syntax, universal code fusion, and an ecosystem-agnostic package manager. Now implemented in Rust for maximum performance!
+GucciLang is a revolutionary programming language featuring ultra-minimalist syntax, universal code fusion, and an ecosystem-agnostic package manager.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![CI](https://github.com/NotUnHackable/GucciLang/actions/workflows/ci.yml/badge.svg)](https://github.com/NotUnHackable/GucciLang/actions/workflows/ci.yml)
+[![CI](https://github.com/AaryanParpani/GucciLang/actions/workflows/ci.yml/badge.svg)](https://github.com/AaryanParpani/GucciLang/actions/workflows/ci.yml)
 
 ## Features
 
@@ -14,67 +14,81 @@ GucciLang is a revolutionary programming language featuring ultra-minimalist syn
 - **⚡ Dynamic Syntax Morphing** - Customize the language itself
 - **🌐 Ecosystem-Agnostic Package Manager** - One package manager for all ecosystems
 - **🎨 Infinite Customizability** - Metaprogramming, custom operators, and DSLs
-- **🦀 Rust-Powered** - Fast, safe, and cross-platform
+- **📦 Module System** - Import and export across files
+- **🔢 Algebraic Data Types** - Enums with associated data
 
 ## Quick Start
 
-### One-Liner Installation (Linux/macOS)
+### One-Liner Installation
+
+#### Linux / macOS (Bash)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
 ```
 
-### Package Managers
-
-#### Debian/Ubuntu (.deb)
+Or with wget:
 ```bash
-# Download from releases
-sudo dpkg -i guccilang_VERSION_amd64.deb
+wget -qO- https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
 ```
 
-#### Fedora/RHEL (.rpm)
-```bash
-# Download from releases
-sudo rpm -i guccilang-VERSION-1.x86_64.rpm
+#### Windows (PowerShell - Run as Administrator)
+
+```powershell
+irm https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.ps1 | iex
 ```
 
-#### Arch Linux (AUR)
-```bash
-# Download PKGBUILD from releases
-makepkg -si
-```
+### Supported Systems
 
-#### Windows
-Download `gucci-windows-x86_64.exe` from [releases](https://github.com/NotUnHackable/GucciLang/releases) and add to your PATH.
+| OS | Package Manager / Method | One-Liner |
+|----|-------------------------|-----------|
+| **Debian/Ubuntu** | apt + curl | `curl -fsSL .../install.sh \| bash` |
+| **Fedora/RHEL** | dnf + curl | `curl -fsSL .../install.sh \| bash` |
+| **Arch Linux** | pacman + curl | `curl -fsSL .../install.sh \| bash` |
+| **macOS** | Homebrew (auto-installed) | `curl -fsSL .../install.sh \| bash` |
+| **Windows** | winget/choco/scoop | `irm .../install.ps1 \| iex` |
 
-### Build from Source
+The installer automatically:
+- Detects your OS and distribution
+- Installs Node.js if not present
+- Installs Git if not present  
+- Downloads and builds GucciLang
+- Adds `gucci` command to your PATH
+
+### Manual Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/NotUnHackable/GucciLang.git
-cd GucciLang/rust-src
+git clone https://github.com/AaryanParpani/GucciLang.git
+cd GucciLang
 
-# Build with Cargo
-cargo build --release
+# Install dependencies
+npm install
 
-# Install (optional)
-cargo install --path .
+# Build
+npm run build
+
+# Run
+node dist/cli.js examples/hello.gucci
+```
+
+### npm Global Install (Coming Soon)
+
+```bash
+npm install -g guccilang
 ```
 
 ### Usage
 
 ```bash
 # Run a GucciLang file
-gucci run examples/hello.gucci
+gucci examples/hello.gucci
 
 # Start interactive REPL
 gucci repl
 
-# Initialize a new project
-gucci init my-app
-
-# Build to JavaScript
-gucci build main.gucci
+# Show help
+gucci --help
 ```
 
 ## Syntax Overview
@@ -123,11 +137,11 @@ name = userName ?? "Guest"
 
 ```gucci
 # For loop with range
-for i 1..10
+for i in 1..10
   print i
 
 # For loop with collection
-for item collection
+for item in collection
   print item
 
 # While loop
@@ -199,6 +213,52 @@ User.greet(self) = print "Hi, I'm {self.name}"
 bob.greet
 ```
 
+### Enums (Algebraic Data Types)
+
+```gucci
+# Simple enum
+enum Color
+  Red
+  Green
+  Blue
+
+myColor = Color.Red
+print myColor
+
+# Enum with associated data
+enum Result
+  Ok(value)
+  Err(message)
+
+success = Result.Ok("Data loaded")
+print success.value
+
+failure = Result.Err("File not found")
+print failure.value
+
+# Option type pattern
+enum Option
+  Some(value)
+  None
+
+maybeValue = Option.Some(42)
+emptyValue = Option.None
+```
+
+### Modules and Imports
+
+```gucci
+# Import a module
+import "./utils" as utils
+
+# Use exported functions
+result = utils.helper(42)
+
+# In utils.gucci - all top-level definitions are exported
+add(a, b) = a + b
+multiply(a, b) = a * b
+```
+
 ### Pattern Matching
 
 ```gucci
@@ -250,8 +310,18 @@ typeof [1,2]     # "array"
 - `print(...args)` - Print to console
 - `input(prompt)` - Read user input (limited in some environments)
 
+### File I/O
+- `read_file(path)` - Read file contents as string
+- `write_file(path, content)` - Write string to file
+- `append_file(path, content)` - Append string to file
+- `file_exists(path)` - Check if file exists
+- `delete_file(path)` - Delete a file
+- `list_dir(path)` - List directory contents
+- `make_dir(path)` - Create directory (recursive)
+
 ### Type Operations
 - `type(value)` - Get type name
+- `typeof value` - Get type as string (operator)
 - `str(value)` - Convert to string
 - `num(value)` - Convert to number
 
@@ -263,6 +333,13 @@ typeof [1,2]     # "array"
 - `map(arr, fn)` - Transform each element
 - `filter(arr, fn)` - Filter elements by predicate
 - `reduce(arr, fn, initial)` - Reduce to single value
+- `find(arr, fn)` - Find first matching element
+- `findIndex(arr, fn)` - Find index of first match
+- `every(arr, fn)` - Check if all elements match
+- `some(arr, fn)` - Check if any element matches
+- `sort(arr)` - Sort array
+- `reverse(arr)` - Reverse array or string
+- `flat(arr, depth)` - Flatten nested arrays
 - `contains(collection, item)` - Check if item exists
 
 ### Math
@@ -274,6 +351,15 @@ typeof [1,2]     # "array"
 - `round(x)` - Round to nearest
 - `sqrt(x)` - Square root
 - `pow(base, exp)` - Exponentiation
+- `sin(x)`, `cos(x)`, `tan(x)` - Trigonometric functions
+- `asin(x)`, `acos(x)`, `atan(x)` - Inverse trig
+- `atan2(y, x)` - Two-argument arctangent
+- `log(x)` - Natural logarithm
+- `log10(x)` - Base-10 logarithm
+- `exp(x)` - e^x
+- `random()` - Random number 0-1
+- `randint(min, max)` - Random integer in range
+- `PI`, `E` - Mathematical constants
 
 ### String Operations
 - `split(str, sep)` - Split string
@@ -281,10 +367,34 @@ typeof [1,2]     # "array"
 - `upper(str)` - Convert to uppercase
 - `lower(str)` - Convert to lowercase
 - `trim(str)` - Remove whitespace
+- `replace(str, search, replacement)` - Replace all occurrences
+- `startsWith(str, prefix)` - Check string prefix
+- `endsWith(str, suffix)` - Check string suffix
+- `charAt(str, index)` - Get character at index
+- `repeat(str, times)` - Repeat string
+- `padStart(str, length, char)` - Pad string start
+- `padEnd(str, length, char)` - Pad string end
+
+### Object/Struct Operations
+- `keys(obj)` - Get object keys
+- `values(obj)` - Get object values
+- `entries(obj)` - Get key-value pairs
+- `hasKey(obj, key)` - Check if key exists
+
+### JSON
+- `json_parse(str)` - Parse JSON string
+- `json_stringify(value)` - Convert to JSON string
+
+### Date/Time
+- `time()` - Current timestamp in milliseconds
+- `now()` - Current timestamp
+- `date()` - Current date as object
+- `date_format(timestamp, format)` - Format timestamp
 
 ### Utility
-- `time()` - Current timestamp in milliseconds
 - `range(start, end)` - Create range object
+- `assert(condition, message)` - Assert condition is true
+- `sleep(ms)` - Pause execution (async)
 
 ## Examples
 
@@ -297,7 +407,7 @@ print "Hello, World! 🔥"
 ### FizzBuzz
 
 ```gucci
-for i 1..101
+for i in 1..101
   if i % 15 == 0
     print "FizzBuzz"
   else if i % 3 == 0
@@ -317,7 +427,7 @@ factorial(n) =
   else
     return n * factorial(n - 1)
 
-for i 1..11
+for i in 1..11
   print "{i}! = " + str(factorial(i))
 ```
 
@@ -365,35 +475,39 @@ pkg from cargo 'serde' as serde
 
 ```
 GucciLang/
-├── rust-src/             # Rust implementation
-│   ├── src/
-│   │   ├── token.rs      # Token definitions
-│   │   ├── lexer.rs      # Tokenizer
-│   │   ├── ast.rs        # AST type definitions
-│   │   ├── parser.rs     # Parser & AST builder
-│   │   ├── interpreter.rs # Runtime interpreter
-│   │   ├── lib.rs        # Library exports
-│   │   └── main.rs       # CLI entry point
-│   └── Cargo.toml        # Rust package config
-├── src/                  # TypeScript reference implementation
+├── src/                  # TypeScript implementation
+│   ├── lexer.ts          # Tokenizer
+│   ├── ast.ts            # AST type definitions
+│   ├── parser.ts         # Parser & AST builder
+│   ├── interpreter.ts    # Runtime interpreter
+│   └── cli.ts            # CLI entry point
+├── dist/                 # Compiled JavaScript
 ├── examples/             # Example programs
 ├── tests/                # Test suite
-├── install.sh            # One-liner installer
+├── install.sh            # Unix installer (Linux/macOS)
+├── install.ps1           # Windows PowerShell installer
+├── package.json          # npm configuration
+├── tsconfig.json         # TypeScript configuration
 └── .github/workflows/    # CI/CD workflows
 ```
 
 ## Development
 
 ```bash
+# Install dependencies
+npm install
+
 # Build the project
-cd rust-src
-cargo build --release
+npm run build
+
+# Run in development mode (watch)
+npm run dev
 
 # Run tests
-cargo test
+npm test
 
-# Run with debug output
-cargo run -- run examples/hello.gucci --debug
+# Run a file
+node dist/cli.js examples/hello.gucci
 ```
 
 ## Comparison
@@ -416,11 +530,15 @@ cargo run -- run examples/hello.gucci --debug
 - [x] Pattern matching
 - [x] Array operations
 - [x] CLI and REPL
-- [x] **Rust rewrite for performance**
+- [x] Classes with inheritance
+- [x] Enums and algebraic data types
+- [x] Module system (import/export)
+- [x] File I/O operations
+- [x] Extended standard library (math, string, JSON, date)
 - [x] **Cross-platform installers (Windows, macOS, Linux)**
 - [ ] Full type checker
-- [ ] Python fusion (CPython embedding)
-- [ ] JavaScript fusion (V8 embedding)
+- [ ] Python fusion (embedded interpreter)
+- [ ] JavaScript fusion (embedded V8)
 - [ ] Ecosystem package manager
 - [ ] LLVM backend for native compilation
 
