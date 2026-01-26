@@ -1,0 +1,12 @@
+# hello.gucci - Your first GucciLang program
+
+print "Hello, World! 🔥"
+
+# Variables
+name = "Developer"
+print "Welcome, {name}!"
+
+# A simple function
+greet(who) = print "Hello, {who}!"
+
+greet("GucciLang")

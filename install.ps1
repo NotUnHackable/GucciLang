@@ -1,10 +1,10 @@
 # GucciLang Installer for Windows
 # 
 # One-liner installation (run in PowerShell as Administrator):
-#   irm https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.ps1 | iex
 #
 # Or download and run:
-#   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.ps1" -OutFile "install.ps1"
+#   Invoke-WebRequest -Uri "https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.ps1" -OutFile "install.ps1"
 #   .\install.ps1
 
 $ErrorActionPreference = "Stop"

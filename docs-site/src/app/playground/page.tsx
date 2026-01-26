@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { CodeBlock } from '@/components/CodeBlock';
-import { Play, RotateCcw, Copy } from 'lucide-react';
+import { useState } from "react";
+import { CodeBlock } from "@/components/CodeBlock";
+import { Play, RotateCcw, Copy } from "lucide-react";
 
 const defaultCode = `# Welcome to the GucciLang Playground!
 # Try editing this code and see the output
@@ -30,14 +30,14 @@ print "Doubled: {doubled}"`;
 
 const examplePrograms = [
   {
-    name: 'Hello World',
+    name: "Hello World",
     code: `print "Hello, World! 🔥"
 
 name = "GucciLang"
-print "Welcome to {name}!"`
+print "Welcome to {name}!"`,
   },
   {
-    name: 'FizzBuzz',
+    name: "FizzBuzz",
     code: `for i in 1..21
   if i % 15 == 0
     print "FizzBuzz"
@@ -46,10 +46,10 @@ print "Welcome to {name}!"`
   else if i % 5 == 0
     print "Buzz"
   else
-    print i`
+    print i`,
   },
   {
-    name: 'Fibonacci',
+    name: "Fibonacci",
     code: `fib(n) =
   if n <= 1
     return n
@@ -58,10 +58,10 @@ print "Welcome to {name}!"`
 
 print "Fibonacci sequence:"
 for i in 0..15
-  print "fib({i}) = {fib(i)}"`
+  print "fib({i}) = {fib(i)}"`,
   },
   {
-    name: 'Factorial',
+    name: "Factorial",
     code: `factorial(n) =
   if n <= 1
     return 1
@@ -69,10 +69,10 @@ for i in 0..15
     return n * factorial(n - 1)
 
 for i in 1..11
-  print "{i}! = {factorial(i)}"`
+  print "{i}! = {factorial(i)}"`,
   },
   {
-    name: 'Array Operations',
+    name: "Array Operations",
     code: `numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 # Filter evens
@@ -85,10 +85,10 @@ print "Squared: {squared}"
 
 # Sum
 total = reduce(numbers, (a, b) a + b, 0)
-print "Sum: {total}"`
+print "Sum: {total}"`,
   },
   {
-    name: 'Structs',
+    name: "Structs",
     code: `Person { name String age Int }
 
 Person.greet(self) = print "Hi, I'm {self.name}!"
@@ -101,8 +101,8 @@ alice.greet
 print "Is Alice adult? {alice.is_adult}"
 
 bob.greet
-print "Is Bob adult? {bob.is_adult}"`
-  }
+print "Is Bob adult? {bob.is_adult}"`,
+  },
 ];
 
 export default function PlaygroundPage() {
@@ -112,18 +112,21 @@ export default function PlaygroundPage() {
   const runCode = () => {
     // Simulated output - in a real implementation, this would call the interpreter
     setOutput([
-      '🔥 GucciLang Playground',
-      '',
-      'Note: This is a demo playground. For full execution,',
-      'install GucciLang locally and run your code with:',
-      '',
-      '  gucci your-file.gucci',
-      '',
-      '---',
-      '',
-      'Your code preview:',
-      ...code.split('\n').slice(0, 10).map(line => `> ${line}`),
-      code.split('\n').length > 10 ? '> ...' : '',
+      "🔥 GucciLang Playground",
+      "",
+      "Note: This is a demo playground. For full execution,",
+      "install GucciLang locally and run your code with:",
+      "",
+      "  gucci your-file.gucci",
+      "",
+      "---",
+      "",
+      "Your code preview:",
+      ...code
+        .split("\n")
+        .slice(0, 10)
+        .map((line) => `> ${line}`),
+      code.split("\n").length > 10 ? "> ..." : "",
     ]);
   };
 
@@ -147,13 +150,16 @@ export default function PlaygroundPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Playground</h1>
           <p className="text-slate-400">
-            Experiment with GucciLang code. For full execution, install GucciLang locally.
+            Experiment with GucciLang code. For full execution, install
+            GucciLang locally.
           </p>
         </div>
 
         {/* Example Selector */}
         <div className="mb-6">
-          <label className="text-sm text-slate-400 mb-2 block">Load Example:</label>
+          <label className="text-sm text-slate-400 mb-2 block">
+            Load Example:
+          </label>
           <div className="flex flex-wrap gap-2">
             {examplePrograms.map((example, idx) => (
               <button
@@ -213,7 +219,7 @@ export default function PlaygroundPage() {
               {output.length > 0 ? (
                 output.map((line, idx) => (
                   <div key={idx} className="text-slate-300">
-                    {line || '\u00A0'}
+                    {line || "\u00A0"}
                   </div>
                 ))
               ) : (
@@ -227,7 +233,9 @@ export default function PlaygroundPage() {
 
         {/* Code Preview */}
         <div className="mt-8">
-          <h2 className="text-xl font-semibold mb-4">Syntax Highlighted Preview</h2>
+          <h2 className="text-xl font-semibold mb-4">
+            Syntax Highlighted Preview
+          </h2>
           <CodeBlock code={code} showLineNumbers />
         </div>
 
@@ -240,7 +248,9 @@ export default function PlaygroundPage() {
           <div className="bg-slate-900 rounded-lg p-3 font-mono text-sm max-w-2xl mx-auto">
             <span className="text-slate-500">$</span>
             <span className="text-slate-300 ml-2">
-              curl -fsSL https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
+              curl -fsSL
+              https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh
+              | bash
             </span>
           </div>
         </div>

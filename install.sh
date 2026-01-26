@@ -2,10 +2,10 @@
 # GucciLang Installer - Cross-platform installation script for Unix systems
 # 
 # One-liner installation:
-#   curl -fsSL https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash
 #
 # Or with wget:
-#   wget -qO- https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
+#   wget -qO- https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash
 #
 # Supports: Debian/Ubuntu, Fedora/RHEL, Arch Linux, macOS, and other Unix systems
 

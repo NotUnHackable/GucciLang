@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Prism from 'prismjs';
+import { Check, Copy } from 'lucide-react';
 
 // Define custom GucciLang syntax
 if (typeof window !== 'undefined') {
@@ -25,10 +26,12 @@ interface CodeBlockProps {
   code: string;
   language?: string;
   showLineNumbers?: boolean;
+  title?: string;
 }
 
-export function CodeBlock({ code, language = 'gucci', showLineNumbers = false }: CodeBlockProps) {
+export function CodeBlock({ code, language = 'gucci', showLineNumbers = false, title }: CodeBlockProps) {
   const codeRef = useRef<HTMLElement>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (codeRef.current) {
@@ -36,36 +39,56 @@ export function CodeBlock({ code, language = 'gucci', showLineNumbers = false }:
     }
   }, [code]);
 
+  const handleCopy = () => {
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const lines = code.trim().split('\n');
 
   return (
-    <div className="relative group my-4">
-      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button
-          onClick={() => navigator.clipboard.writeText(code)}
-          className="px-2 py-1 text-xs bg-slate-700 hover:bg-slate-600 rounded text-slate-300"
-        >
-          Copy
-        </button>
+    <div className="my-6 rounded-xl overflow-hidden border border-zinc-800 shadow-2xl bg-zinc-950">
+      <div className="code-header">
+        <div className="flex items-center gap-4">
+          <div className="window-controls">
+            <div className="window-dot dot-red" />
+            <div className="window-dot dot-yellow" />
+            <div className="window-dot dot-green" />
+          </div>
+          {title && <span className="text-xs text-zinc-500 font-mono">{title}</span>}
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-zinc-600 font-mono uppercase">{language}</span>
+          <button
+            onClick={handleCopy}
+            className="p-1.5 text-zinc-400 hover:text-white transition-colors rounded-md hover:bg-white/10"
+            title="Copy code"
+          >
+            {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+          </button>
+        </div>
       </div>
-      <pre className="code-block overflow-x-auto">
-        {showLineNumbers ? (
-          <div className="flex">
-            <div className="text-slate-600 select-none pr-4 text-right" style={{ minWidth: '2rem' }}>
-              {lines.map((_, i) => (
-                <div key={i}>{i + 1}</div>
-              ))}
+      <div className="relative">
+        <pre className="code-block !bg-transparent !m-0 !rounded-none">
+          {showLineNumbers ? (
+            <div className="flex">
+              <div className="text-zinc-600 select-none pr-4 text-right border-r border-zinc-800 mr-4" style={{ minWidth: '2rem' }}>
+                {lines.map((_, i) => (
+                  <div key={i}>{i + 1}</div>
+                ))}
+              </div>
+              <code ref={codeRef} className={`language-${language}`}>
+                {code.trim()}
+              </code>
             </div>
+          ) : (
             <code ref={codeRef} className={`language-${language}`}>
               {code.trim()}
             </code>
-          </div>
-        ) : (
-          <code ref={codeRef} className={`language-${language}`}>
-            {code.trim()}
-          </code>
-        )}
-      </pre>
+          )}
+        </pre>
+      </div>
     </div>
   );
 }

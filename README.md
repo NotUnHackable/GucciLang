@@ -5,7 +5,7 @@
 GucciLang is a revolutionary programming language featuring ultra-minimalist syntax, universal code fusion, and an ecosystem-agnostic package manager.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![CI](https://github.com/AaryanParpani/GucciLang/actions/workflows/ci.yml/badge.svg)](https://github.com/AaryanParpani/GucciLang/actions/workflows/ci.yml)
+[![CI](https://github.com/NotUnHackable/GucciLang/actions/workflows/ci.yml/badge.svg)](https://github.com/NotUnHackable/GucciLang/actions/workflows/ci.yml)
 
 ## Features
 
@@ -24,18 +24,18 @@ GucciLang is a revolutionary programming language featuring ultra-minimalist syn
 #### Linux / macOS (Bash)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash
 ```
 
 Or with wget:
 ```bash
-wget -qO- https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
+wget -qO- https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash
 ```
 
 #### Windows (PowerShell - Run as Administrator)
 
 ```powershell
-irm https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.ps1 | iex
 ```
 
 ### Supported Systems

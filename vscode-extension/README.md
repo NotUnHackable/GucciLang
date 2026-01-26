@@ -59,12 +59,12 @@ Includes two custom-designed themes optimized for GucciLang:
 - GucciLang CLI installed on your system
 - Run the installer if you haven't:
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash
   ```
 
 ## Contributing
 
-We welcome contributions! Please see our [GitHub repository](https://github.com/AaryanParpani/GucciLang) for details.
+We welcome contributions! Please see our [GitHub repository](https://github.com/NotUnHackable/GucciLang) for details.
 
 ---
 

@@ -185,7 +185,7 @@ function runCurrentFile() {
         "Make sure GucciLang is installed and in your PATH.",
       );
       outputChannel.appendLine(
-        "Run: curl -fsSL https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash",
+        "Run: curl -fsSL https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh | bash",
       );
       statusBarItem.text = "$(error) GucciLang";
     });

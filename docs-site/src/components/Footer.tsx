@@ -1,43 +1,69 @@
-import { Flame, Github, Twitter } from 'lucide-react';
-import Link from 'next/link';
+import { Flame, Github } from "lucide-react";
+import Link from "next/link";
 
 export function Footer() {
   return (
-    <footer className="bg-slate-900 border-t border-slate-800 py-12">
+    <footer className="bg-zinc-950 border-t border-zinc-800 pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
           {/* Brand */}
           <div className="col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-4">
-              <Flame className="w-6 h-6 text-orange-500" />
+            <Link href="/" className="flex items-center gap-2 mb-6 group">
+              <div className="relative">
+                <div className="absolute inset-0 bg-orange-500 blur opacity-20 group-hover:opacity-40 transition-opacity rounded-full" />
+                <Flame className="w-6 h-6 text-orange-500 relative z-10" />
+              </div>
               <span className="text-lg font-bold text-white">GucciLang</span>
             </Link>
-            <p className="text-slate-400 text-sm">
-              Write less. Fuse everything. Run fast.
+            <p className="text-zinc-500 text-sm leading-relaxed mb-6">
+              The revolutionary programming language designed for the modern
+              era. Write less, fuse everything, run fast.
             </p>
+            <div className="flex gap-4">
+              <a
+                href="https://github.com/NotUnHackable/GucciLang"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-zinc-400 hover:text-white transition-colors"
+              >
+                <Github className="w-5 h-5" />
+              </a>
+            </div>
           </div>
 
           {/* Documentation */}
           <div>
-            <h4 className="text-white font-semibold mb-4">Documentation</h4>
-            <ul className="space-y-2">
+            <h4 className="text-white font-semibold mb-6">Documentation</h4>
+            <ul className="space-y-3">
               <li>
-                <Link href="/docs/getting-started" className="text-slate-400 hover:text-orange-500 text-sm">
+                <Link
+                  href="/docs/getting-started"
+                  className="text-zinc-400 hover:text-orange-500 text-sm transition-colors"
+                >
                   Getting Started
                 </Link>
               </li>
               <li>
-                <Link href="/docs/syntax" className="text-slate-400 hover:text-orange-500 text-sm">
+                <Link
+                  href="/docs/syntax"
+                  className="text-zinc-400 hover:text-orange-500 text-sm transition-colors"
+                >
                   Syntax Guide
                 </Link>
               </li>
               <li>
-                <Link href="/docs/builtins" className="text-slate-400 hover:text-orange-500 text-sm">
+                <Link
+                  href="/docs/builtins"
+                  className="text-zinc-400 hover:text-orange-500 text-sm transition-colors"
+                >
                   Built-in Functions
                 </Link>
               </li>
               <li>
-                <Link href="/docs/examples" className="text-slate-400 hover:text-orange-500 text-sm">
+                <Link
+                  href="/docs/examples"
+                  className="text-zinc-400 hover:text-orange-500 text-sm transition-colors"
+                >
                   Examples
                 </Link>
               </li>
@@ -46,35 +72,34 @@ export function Footer() {
 
           {/* Community */}
           <div>
-            <h4 className="text-white font-semibold mb-4">Community</h4>
-            <ul className="space-y-2">
+            <h4 className="text-white font-semibold mb-6">Community</h4>
+            <ul className="space-y-3">
               <li>
-                <a 
-                  href="https://github.com/AaryanParpani/GucciLang" 
+                <a
+                  href="https://github.com/NotUnHackable/GucciLang"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-400 hover:text-orange-500 text-sm flex items-center gap-2"
+                  className="text-zinc-400 hover:text-orange-500 text-sm transition-colors"
                 >
-                  <Github className="w-4 h-4" />
-                  GitHub
+                  GitHub Repository
                 </a>
               </li>
               <li>
-                <a 
-                  href="https://github.com/AaryanParpani/GucciLang/issues" 
+                <a
+                  href="https://github.com/NotUnHackable/GucciLang/issues"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-400 hover:text-orange-500 text-sm"
+                  className="text-zinc-400 hover:text-orange-500 text-sm transition-colors"
                 >
                   Report Issues
                 </a>
               </li>
               <li>
-                <a 
-                  href="https://github.com/AaryanParpani/GucciLang/blob/main/LICENSE" 
+                <a
+                  href="https://github.com/NotUnHackable/GucciLang/blob/main/LICENSE"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-slate-400 hover:text-orange-500 text-sm"
+                  className="text-zinc-400 hover:text-orange-500 text-sm transition-colors"
                 >
                   MIT License
                 </a>
@@ -84,16 +109,24 @@ export function Footer() {
 
           {/* Install */}
           <div>
-            <h4 className="text-white font-semibold mb-4">Quick Install</h4>
-            <div className="bg-slate-800 rounded-lg p-3 font-mono text-sm text-slate-300">
-              <span className="text-slate-500">$</span> curl -fsSL https://raw.githubusercontent.com/AaryanParpani/GucciLang/main/install.sh | bash
+            <h4 className="text-white font-semibold mb-6">Quick Install</h4>
+            <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 font-mono text-xs text-zinc-300 overflow-x-auto">
+              <div className="flex gap-2">
+                <span className="text-orange-500 select-none">$</span>
+                <span>
+                  curl -fsSL
+                  https://raw.githubusercontent.com/NotUnHackable/GucciLang/main/install.sh
+                  | bash
+                </span>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-8 pt-8 border-t border-slate-800 text-center">
-          <p className="text-slate-500 text-sm">
-            Made with <span className="text-orange-500">🔥</span> by the GucciLang Team
+        <div className="pt-8 border-t border-zinc-900 text-center">
+          <p className="text-zinc-600 text-sm">
+            Made with <span className="text-orange-500 animate-pulse">🔥</span>{" "}
+            by the GucciLang Team
           </p>
         </div>
       </div>
