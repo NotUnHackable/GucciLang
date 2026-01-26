@@ -1,0 +1,52 @@
+# Test File I/O operations
+
+print "=== File I/O Test ==="
+
+# Write a file
+testFile = "test_output.txt"
+content = "Hello from GucciLang!\nThis is line 2.\nAnd line 3."
+print "Writing to file..."
+write_file(testFile, content)
+print "File written!"
+
+# Check if file exists
+print "File exists: " + str(file_exists(testFile))
+
+# Read the file
+print "Reading file..."
+readContent = read_file(testFile)
+print "Content:"
+print readContent
+
+# Append to file
+print ""
+print "Appending to file..."
+append_file(testFile, "\nAppended line!")
+print "Reading again:"
+print read_file(testFile)
+
+# List directory
+print ""
+print "Files in current directory:"
+files = list_dir(".")
+for f in files
+  if endsWith(f, ".gucci") or endsWith(f, ".txt")
+    print "  - " + f
+
+# Create a directory
+print ""
+print "Creating test directory..."
+make_dir("test_subdir")
+print "Directory created: " + str(file_exists("test_subdir"))
+
+# Clean up
+print ""
+print "Cleaning up..."
+delete_file(testFile)
+print "Test file deleted: " + str(not file_exists(testFile))
+
+# Delete directory (using rmdir via the runtime isn't directly supported, 
+# but we can show it was created)
+
+print ""
+print "File I/O tests complete!"

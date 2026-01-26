@@ -58,6 +58,9 @@ export class Parser {
     if (this.check(TokenType.PKG)) return this.parsePackageStatement();
     if (this.check(TokenType.FUSE)) return this.parseFuseStatement();
 
+    // Enum declaration
+    if (this.check(TokenType.ENUM)) return this.parseEnumDeclaration();
+
     // Class declaration
     if (this.check(TokenType.CLASS)) return this.parseClassDeclaration();
 
@@ -98,10 +101,42 @@ export class Parser {
           return this.parseVariableDeclaration();
         }
       }
+      
+      // Compound assignment operators (+=, -=, *=, /=, %=, **=, &=, |=, ^=)
+      if (next?.type === TokenType.PLUS_ASSIGN ||
+          next?.type === TokenType.MINUS_ASSIGN ||
+          next?.type === TokenType.STAR_ASSIGN ||
+          next?.type === TokenType.SLASH_ASSIGN ||
+          next?.type === TokenType.MODULO_ASSIGN ||
+          next?.type === TokenType.POWER_ASSIGN ||
+          next?.type === TokenType.AND_ASSIGN ||
+          next?.type === TokenType.OR_ASSIGN ||
+          next?.type === TokenType.XOR_ASSIGN) {
+        return this.parseCompoundAssignment();
+      }
     }
 
     // Expression statement
     return this.parseExpressionStatement();
+  }
+  
+  private parseCompoundAssignment(): AST.ExpressionStatement {
+    const line = this.peek().line;
+    const name = this.consume(TokenType.IDENTIFIER, "Expected variable name").value;
+    const operator = this.advance().value; // +=, -=, *=, etc.
+    const value = this.parseExpression();
+    
+    return {
+      type: 'ExpressionStatement',
+      expression: {
+        type: 'AssignmentExpression',
+        name,
+        operator,
+        value,
+        line,
+      },
+      line,
+    };
   }
 
   private parseIfStatement(): AST.IfStatement {
@@ -140,6 +175,7 @@ export class Parser {
     this.consume(TokenType.FOR, "Expected 'for'");
     
     const varToken = this.consume(TokenType.IDENTIFIER, "Expected variable name");
+    this.consume(TokenType.IN, "Expected 'in' after variable in for loop");
     const iterable = this.parseExpression();
     this.skipNewlines();
     
@@ -326,6 +362,51 @@ export class Parser {
     this.consume(TokenType.THROW, "Expected 'throw'");
     const value = this.parseExpression();
     return { type: 'ThrowStatement', value, line };
+  }
+
+  private parseEnumDeclaration(): AST.EnumDeclaration {
+    const line = this.peek().line;
+    this.consume(TokenType.ENUM, "Expected 'enum'");
+    
+    const name = this.consume(TokenType.IDENTIFIER, "Expected enum name").value;
+    const variants: AST.EnumVariant[] = [];
+    
+    this.skipNewlines();
+    
+    if (this.check(TokenType.INDENT)) {
+      this.advance();
+      
+      while (!this.check(TokenType.DEDENT) && !this.isAtEnd()) {
+        this.skipNewlines();
+        if (this.check(TokenType.DEDENT)) break;
+        
+        const variantName = this.consume(TokenType.IDENTIFIER, "Expected variant name").value;
+        let data: string[] | undefined;
+        
+        // Check for data types: VariantName(Type1 Type2)
+        if (this.check(TokenType.LPAREN)) {
+          this.advance();
+          data = [];
+          while (!this.check(TokenType.RPAREN) && !this.isAtEnd()) {
+            const typeName = this.consume(TokenType.IDENTIFIER, "Expected type name").value;
+            data.push(typeName);
+          }
+          this.consume(TokenType.RPAREN, "Expected ')' after variant data types");
+        }
+        
+        variants.push({ name: variantName, data });
+        this.skipNewlines();
+      }
+      
+      if (this.check(TokenType.DEDENT)) this.advance();
+    }
+    
+    return {
+      type: 'EnumDeclaration',
+      name,
+      variants,
+      line,
+    };
   }
 
   private parseClassDeclaration(): AST.ClassDeclaration {

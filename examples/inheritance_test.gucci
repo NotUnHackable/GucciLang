@@ -1,0 +1,53 @@
+# Test class inheritance and super keyword
+
+print "=== Class Inheritance Test ==="
+
+# Base class
+class Animal
+  name String
+  age Int
+  speak(self) = "Some sound"
+  describe(self) = "{self.name} is {self.age} years old"
+
+# Derived class
+class Dog extends Animal
+  breed String
+  speak(self) = "Woof! I'm {self.name}"
+  fetch(self) = "{self.name} fetches the ball!"
+
+# Another derived class
+class Cat extends Animal
+  indoor Boolean
+  speak(self) = "Meow! I'm {self.name}"
+
+print ""
+print "=== Testing Base Class ==="
+animal = Animal("Generic", 5)
+print animal.describe
+print "Sound: " + animal.speak
+
+print ""
+print "=== Testing Dog (Extends Animal) ==="
+dog = Dog("Buddy", 3, "Labrador")
+print dog.describe
+print "Sound: " + dog.speak
+print dog.fetch
+print "Breed: " + dog.breed
+
+print ""
+print "=== Testing Cat (Extends Animal) ==="
+cat = Cat("Whiskers", 4, true)
+print cat.describe
+print "Sound: " + cat.speak
+print "Indoor: " + str(cat.indoor)
+
+print ""
+print "=== Instanceof Tests ==="
+print "dog instanceof Dog: " + str(dog instanceof Dog)
+print "dog instanceof Animal: " + str(dog instanceof Animal)
+print "cat instanceof Cat: " + str(cat instanceof Cat)
+print "cat instanceof Animal: " + str(cat instanceof Animal)
+print "cat instanceof Dog: " + str(cat instanceof Dog)
+
+print ""
+print "Inheritance tests complete!"

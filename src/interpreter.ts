@@ -1,5 +1,9 @@
 // GucciLang Interpreter
 import * as AST from './ast.js';
+import { Lexer } from './lexer.js';
+import { Parser } from './parser.js';
+import * as fs from 'fs';
+import * as path from 'path';
 
 export type GucciValue =
   | number
@@ -10,11 +14,18 @@ export type GucciValue =
   | GucciStruct
   | GucciFunction
   | GucciBuiltin
-  | GucciRange;
+  | GucciRange
+  | GucciModule;
 
 export interface GucciStruct {
   __type: string;
   [key: string]: GucciValue;
+}
+
+export interface GucciModule {
+  __type: 'module';
+  name: string;
+  exports: Map<string, GucciValue>;
 }
 
 export interface GucciFunction {
@@ -38,7 +49,7 @@ export interface GucciRange {
 }
 
 export class Environment {
-  private values: Map<string, GucciValue> = new Map();
+  public values: Map<string, GucciValue> = new Map();
   private parent?: Environment;
 
   constructor(parent?: Environment) {
@@ -108,10 +119,20 @@ export class Interpreter {
   private structDefs: Map<string, AST.StructDeclaration> = new Map();
   private classDefs: Map<string, AST.ClassDeclaration> = new Map();
   private methodDefs: Map<string, Map<string, AST.MethodDeclaration>> = new Map();
+  private enumDefs: Map<string, AST.EnumDeclaration> = new Map();
+  private moduleCache: Map<string, GucciModule> = new Map();
+  private currentFilePath: string = process.cwd();
 
-  constructor() {
+  constructor(filePath?: string) {
     this.globalEnv = new Environment();
+    if (filePath) {
+      this.currentFilePath = path.dirname(path.resolve(filePath));
+    }
     this.setupBuiltins();
+  }
+
+  setFilePath(filePath: string): void {
+    this.currentFilePath = path.dirname(path.resolve(filePath));
   }
 
   private setupBuiltins(): void {
@@ -415,6 +436,547 @@ export class Interpreter {
       name: 'time',
       fn: () => Date.now(),
     });
+
+    // Random functions
+    this.globalEnv.define('random', {
+      __callable: 'builtin',
+      name: 'random',
+      fn: () => Math.random(),
+    });
+
+    this.globalEnv.define('randint', {
+      __callable: 'builtin',
+      name: 'randint',
+      fn: (min: GucciValue, max: GucciValue) => {
+        if (typeof min !== 'number' || typeof max !== 'number') {
+          throw new Error('randint() requires two numbers');
+        }
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      },
+    });
+
+    // Extended math functions
+    this.globalEnv.define('sin', {
+      __callable: 'builtin',
+      name: 'sin',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('sin() requires a number');
+        return Math.sin(x);
+      },
+    });
+
+    this.globalEnv.define('cos', {
+      __callable: 'builtin',
+      name: 'cos',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('cos() requires a number');
+        return Math.cos(x);
+      },
+    });
+
+    this.globalEnv.define('tan', {
+      __callable: 'builtin',
+      name: 'tan',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('tan() requires a number');
+        return Math.tan(x);
+      },
+    });
+
+    this.globalEnv.define('asin', {
+      __callable: 'builtin',
+      name: 'asin',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('asin() requires a number');
+        return Math.asin(x);
+      },
+    });
+
+    this.globalEnv.define('acos', {
+      __callable: 'builtin',
+      name: 'acos',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('acos() requires a number');
+        return Math.acos(x);
+      },
+    });
+
+    this.globalEnv.define('atan', {
+      __callable: 'builtin',
+      name: 'atan',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('atan() requires a number');
+        return Math.atan(x);
+      },
+    });
+
+    this.globalEnv.define('atan2', {
+      __callable: 'builtin',
+      name: 'atan2',
+      fn: (y: GucciValue, x: GucciValue) => {
+        if (typeof y !== 'number' || typeof x !== 'number') {
+          throw new Error('atan2() requires two numbers');
+        }
+        return Math.atan2(y, x);
+      },
+    });
+
+    this.globalEnv.define('log', {
+      __callable: 'builtin',
+      name: 'log',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('log() requires a number');
+        return Math.log(x);
+      },
+    });
+
+    this.globalEnv.define('log10', {
+      __callable: 'builtin',
+      name: 'log10',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('log10() requires a number');
+        return Math.log10(x);
+      },
+    });
+
+    this.globalEnv.define('exp', {
+      __callable: 'builtin',
+      name: 'exp',
+      fn: (x: GucciValue) => {
+        if (typeof x !== 'number') throw new Error('exp() requires a number');
+        return Math.exp(x);
+      },
+    });
+
+    // Math constants
+    this.globalEnv.define('PI', Math.PI);
+    this.globalEnv.define('E', Math.E);
+
+    // JSON functions
+    this.globalEnv.define('json_parse', {
+      __callable: 'builtin',
+      name: 'json_parse',
+      fn: (str: GucciValue) => {
+        if (typeof str !== 'string') throw new Error('json_parse() requires a string');
+        try {
+          const parsed = JSON.parse(str);
+          return this.jsToGucci(parsed);
+        } catch (e) {
+          throw new Error(`json_parse() error: ${(e as Error).message}`);
+        }
+      },
+    });
+
+    this.globalEnv.define('json_stringify', {
+      __callable: 'builtin',
+      name: 'json_stringify',
+      fn: (value: GucciValue) => {
+        return JSON.stringify(this.gucciToJs(value));
+      },
+    });
+
+    // Assertion
+    this.globalEnv.define('assert', {
+      __callable: 'builtin',
+      name: 'assert',
+      fn: (condition: GucciValue, message: GucciValue = 'Assertion failed') => {
+        if (!this.isTruthy(condition)) {
+          throw new Error(typeof message === 'string' ? message : this.stringify(message));
+        }
+        return true;
+      },
+    });
+
+    // Date/Time functions
+    this.globalEnv.define('now', {
+      __callable: 'builtin',
+      name: 'now',
+      fn: () => Date.now(),
+    });
+
+    this.globalEnv.define('date', {
+      __callable: 'builtin',
+      name: 'date',
+      fn: () => {
+        const d = new Date();
+        return {
+          __type: 'Date',
+          year: d.getFullYear(),
+          month: d.getMonth() + 1,
+          day: d.getDate(),
+          hours: d.getHours(),
+          minutes: d.getMinutes(),
+          seconds: d.getSeconds(),
+          timestamp: d.getTime(),
+        };
+      },
+    });
+
+    this.globalEnv.define('date_format', {
+      __callable: 'builtin',
+      name: 'date_format',
+      fn: (timestamp: GucciValue, format: GucciValue = 'ISO') => {
+        if (typeof timestamp !== 'number') throw new Error('date_format() requires a timestamp');
+        const d = new Date(timestamp);
+        if (format === 'ISO') {
+          return d.toISOString();
+        }
+        // Default format: YYYY-MM-DD HH:MM:SS
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+      },
+    });
+
+    // Array utilities
+    this.globalEnv.define('reverse', {
+      __callable: 'builtin',
+      name: 'reverse',
+      fn: (arr: GucciValue) => {
+        if (Array.isArray(arr)) return [...arr].reverse();
+        if (typeof arr === 'string') return arr.split('').reverse().join('');
+        throw new Error('reverse() requires an array or string');
+      },
+    });
+
+    this.globalEnv.define('sort', {
+      __callable: 'builtin',
+      name: 'sort',
+      fn: (arr: GucciValue) => {
+        if (!Array.isArray(arr)) throw new Error('sort() requires an array');
+        return [...arr].sort((a, b) => {
+          if (typeof a === 'number' && typeof b === 'number') return a - b;
+          return String(a).localeCompare(String(b));
+        });
+      },
+    });
+
+    this.globalEnv.define('find', {
+      __callable: 'builtin',
+      name: 'find',
+      fn: (arr: GucciValue, fn: GucciValue) => {
+        if (!Array.isArray(arr)) throw new Error('find() requires an array');
+        if (!this.isCallable(fn)) throw new Error('find() requires a function');
+        for (const item of arr) {
+          if (this.isTruthy(this.callFunction(fn, [item], this.globalEnv))) {
+            return item;
+          }
+        }
+        return null;
+      },
+    });
+
+    this.globalEnv.define('findIndex', {
+      __callable: 'builtin',
+      name: 'findIndex',
+      fn: (arr: GucciValue, fn: GucciValue) => {
+        if (!Array.isArray(arr)) throw new Error('findIndex() requires an array');
+        if (!this.isCallable(fn)) throw new Error('findIndex() requires a function');
+        for (let i = 0; i < arr.length; i++) {
+          if (this.isTruthy(this.callFunction(fn, [arr[i]], this.globalEnv))) {
+            return i;
+          }
+        }
+        return -1;
+      },
+    });
+
+    this.globalEnv.define('every', {
+      __callable: 'builtin',
+      name: 'every',
+      fn: (arr: GucciValue, fn: GucciValue) => {
+        if (!Array.isArray(arr)) throw new Error('every() requires an array');
+        if (!this.isCallable(fn)) throw new Error('every() requires a function');
+        return arr.every((item) => this.isTruthy(this.callFunction(fn, [item], this.globalEnv)));
+      },
+    });
+
+    this.globalEnv.define('some', {
+      __callable: 'builtin',
+      name: 'some',
+      fn: (arr: GucciValue, fn: GucciValue) => {
+        if (!Array.isArray(arr)) throw new Error('some() requires an array');
+        if (!this.isCallable(fn)) throw new Error('some() requires a function');
+        return arr.some((item) => this.isTruthy(this.callFunction(fn, [item], this.globalEnv)));
+      },
+    });
+
+    this.globalEnv.define('flat', {
+      __callable: 'builtin',
+      name: 'flat',
+      fn: (arr: GucciValue, depth: GucciValue = 1) => {
+        if (!Array.isArray(arr)) throw new Error('flat() requires an array');
+        if (typeof depth !== 'number') throw new Error('flat() depth must be a number');
+        return (arr as unknown[]).flat(depth) as GucciValue[];
+      },
+    });
+
+    // String utilities
+    this.globalEnv.define('replace', {
+      __callable: 'builtin',
+      name: 'replace',
+      fn: (str: GucciValue, search: GucciValue, replacement: GucciValue) => {
+        if (typeof str !== 'string') throw new Error('replace() requires a string');
+        if (typeof search !== 'string' || typeof replacement !== 'string') {
+          throw new Error('replace() search and replacement must be strings');
+        }
+        return str.replace(new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), replacement);
+      },
+    });
+
+    this.globalEnv.define('startsWith', {
+      __callable: 'builtin',
+      name: 'startsWith',
+      fn: (str: GucciValue, prefix: GucciValue) => {
+        if (typeof str !== 'string' || typeof prefix !== 'string') {
+          throw new Error('startsWith() requires strings');
+        }
+        return str.startsWith(prefix);
+      },
+    });
+
+    this.globalEnv.define('endsWith', {
+      __callable: 'builtin',
+      name: 'endsWith',
+      fn: (str: GucciValue, suffix: GucciValue) => {
+        if (typeof str !== 'string' || typeof suffix !== 'string') {
+          throw new Error('endsWith() requires strings');
+        }
+        return str.endsWith(suffix);
+      },
+    });
+
+    this.globalEnv.define('charAt', {
+      __callable: 'builtin',
+      name: 'charAt',
+      fn: (str: GucciValue, index: GucciValue) => {
+        if (typeof str !== 'string') throw new Error('charAt() requires a string');
+        if (typeof index !== 'number') throw new Error('charAt() index must be a number');
+        return str.charAt(index) || null;
+      },
+    });
+
+    this.globalEnv.define('repeat', {
+      __callable: 'builtin',
+      name: 'repeat',
+      fn: (str: GucciValue, times: GucciValue) => {
+        if (typeof str !== 'string') throw new Error('repeat() requires a string');
+        if (typeof times !== 'number') throw new Error('repeat() times must be a number');
+        return str.repeat(times);
+      },
+    });
+
+    this.globalEnv.define('padStart', {
+      __callable: 'builtin',
+      name: 'padStart',
+      fn: (str: GucciValue, length: GucciValue, padChar: GucciValue = ' ') => {
+        if (typeof str !== 'string') throw new Error('padStart() requires a string');
+        if (typeof length !== 'number') throw new Error('padStart() length must be a number');
+        if (typeof padChar !== 'string') throw new Error('padStart() padChar must be a string');
+        return str.padStart(length, padChar);
+      },
+    });
+
+    this.globalEnv.define('padEnd', {
+      __callable: 'builtin',
+      name: 'padEnd',
+      fn: (str: GucciValue, length: GucciValue, padChar: GucciValue = ' ') => {
+        if (typeof str !== 'string') throw new Error('padEnd() requires a string');
+        if (typeof length !== 'number') throw new Error('padEnd() length must be a number');
+        if (typeof padChar !== 'string') throw new Error('padEnd() padChar must be a string');
+        return str.padEnd(length, padChar);
+      },
+    });
+
+    // Object/Struct utilities
+    this.globalEnv.define('keys', {
+      __callable: 'builtin',
+      name: 'keys',
+      fn: (obj: GucciValue) => {
+        if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
+          throw new Error('keys() requires an object');
+        }
+        return Object.keys(obj).filter(k => k !== '__type');
+      },
+    });
+
+    this.globalEnv.define('values', {
+      __callable: 'builtin',
+      name: 'values',
+      fn: (obj: GucciValue) => {
+        if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
+          throw new Error('values() requires an object');
+        }
+        return Object.entries(obj)
+          .filter(([k]) => k !== '__type')
+          .map(([, v]) => v);
+      },
+    });
+
+    this.globalEnv.define('entries', {
+      __callable: 'builtin',
+      name: 'entries',
+      fn: (obj: GucciValue) => {
+        if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
+          throw new Error('entries() requires an object');
+        }
+        return Object.entries(obj)
+          .filter(([k]) => k !== '__type')
+          .map(([k, v]) => [k, v]);
+      },
+    });
+
+    this.globalEnv.define('hasKey', {
+      __callable: 'builtin',
+      name: 'hasKey',
+      fn: (obj: GucciValue, key: GucciValue) => {
+        if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) {
+          throw new Error('hasKey() requires an object');
+        }
+        if (typeof key !== 'string') throw new Error('hasKey() key must be a string');
+        return key in obj && key !== '__type';
+      },
+    });
+
+    // File I/O functions
+    this.globalEnv.define('read_file', {
+      __callable: 'builtin',
+      name: 'read_file',
+      fn: (filePath: GucciValue) => {
+        if (typeof filePath !== 'string') throw new Error('read_file() requires a string path');
+        try {
+          const resolvedPath = path.resolve(this.currentFilePath, filePath);
+          return fs.readFileSync(resolvedPath, 'utf-8');
+        } catch (e) {
+          throw new Error(`read_file() error: ${(e as Error).message}`);
+        }
+      },
+    });
+
+    this.globalEnv.define('write_file', {
+      __callable: 'builtin',
+      name: 'write_file',
+      fn: (filePath: GucciValue, content: GucciValue) => {
+        if (typeof filePath !== 'string') throw new Error('write_file() requires a string path');
+        if (typeof content !== 'string') throw new Error('write_file() content must be a string');
+        try {
+          const resolvedPath = path.resolve(this.currentFilePath, filePath);
+          fs.writeFileSync(resolvedPath, content, 'utf-8');
+          return true;
+        } catch (e) {
+          throw new Error(`write_file() error: ${(e as Error).message}`);
+        }
+      },
+    });
+
+    this.globalEnv.define('append_file', {
+      __callable: 'builtin',
+      name: 'append_file',
+      fn: (filePath: GucciValue, content: GucciValue) => {
+        if (typeof filePath !== 'string') throw new Error('append_file() requires a string path');
+        if (typeof content !== 'string') throw new Error('append_file() content must be a string');
+        try {
+          const resolvedPath = path.resolve(this.currentFilePath, filePath);
+          fs.appendFileSync(resolvedPath, content, 'utf-8');
+          return true;
+        } catch (e) {
+          throw new Error(`append_file() error: ${(e as Error).message}`);
+        }
+      },
+    });
+
+    this.globalEnv.define('file_exists', {
+      __callable: 'builtin',
+      name: 'file_exists',
+      fn: (filePath: GucciValue) => {
+        if (typeof filePath !== 'string') throw new Error('file_exists() requires a string path');
+        try {
+          const resolvedPath = path.resolve(this.currentFilePath, filePath);
+          return fs.existsSync(resolvedPath);
+        } catch {
+          return false;
+        }
+      },
+    });
+
+    this.globalEnv.define('delete_file', {
+      __callable: 'builtin',
+      name: 'delete_file',
+      fn: (filePath: GucciValue) => {
+        if (typeof filePath !== 'string') throw new Error('delete_file() requires a string path');
+        try {
+          const resolvedPath = path.resolve(this.currentFilePath, filePath);
+          fs.unlinkSync(resolvedPath);
+          return true;
+        } catch (e) {
+          throw new Error(`delete_file() error: ${(e as Error).message}`);
+        }
+      },
+    });
+
+    this.globalEnv.define('list_dir', {
+      __callable: 'builtin',
+      name: 'list_dir',
+      fn: (dirPath: GucciValue = '.') => {
+        if (typeof dirPath !== 'string') throw new Error('list_dir() requires a string path');
+        try {
+          const resolvedPath = path.resolve(this.currentFilePath, dirPath);
+          return fs.readdirSync(resolvedPath);
+        } catch (e) {
+          throw new Error(`list_dir() error: ${(e as Error).message}`);
+        }
+      },
+    });
+
+    this.globalEnv.define('make_dir', {
+      __callable: 'builtin',
+      name: 'make_dir',
+      fn: (dirPath: GucciValue) => {
+        if (typeof dirPath !== 'string') throw new Error('make_dir() requires a string path');
+        try {
+          const resolvedPath = path.resolve(this.currentFilePath, dirPath);
+          fs.mkdirSync(resolvedPath, { recursive: true });
+          return true;
+        } catch (e) {
+          throw new Error(`make_dir() error: ${(e as Error).message}`);
+        }
+      },
+    });
+  }
+
+  // Helper to convert JS values to Gucci values (for JSON parsing)
+  private jsToGucci(value: unknown): GucciValue {
+    if (value === null) return null;
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'boolean') return value;
+    if (Array.isArray(value)) return value.map(v => this.jsToGucci(v));
+    if (typeof value === 'object') {
+      const obj: GucciStruct = { __type: 'Object' };
+      for (const [k, v] of Object.entries(value)) {
+        obj[k] = this.jsToGucci(v);
+      }
+      return obj;
+    }
+    return null;
+  }
+
+  // Helper to convert Gucci values to JS values (for JSON stringify)
+  private gucciToJs(value: GucciValue): unknown {
+    if (value === null) return null;
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'boolean') return value;
+    if (Array.isArray(value)) return value.map(v => this.gucciToJs(v));
+    if (typeof value === 'object') {
+      if ('__callable' in value) return '<function>';
+      const result: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value)) {
+        if (k !== '__type') {
+          result[k] = this.gucciToJs(v as GucciValue);
+        }
+      }
+      return result;
+    }
+    return null;
   }
 
   async execute(program: AST.Program): Promise<GucciValue> {
@@ -466,11 +1028,13 @@ export class Interpreter {
       case 'ExpressionStatement':
         return this.evaluate(stmt.expression, env);
       case 'ImportStatement':
-        return this.executeImportStatement(stmt);
+        return this.executeImportStatement(stmt, env);
       case 'PackageStatement':
         return this.executePackageStatement(stmt, env);
       case 'FuseStatement':
         return this.executeFuseStatement(stmt, env);
+      case 'EnumDeclaration':
+        return this.executeEnumDeclaration(stmt, env);
       default:
         throw new Error(`Unknown statement type: ${(stmt as AST.Statement).type}`);
     }
@@ -770,10 +1334,210 @@ export class Interpreter {
     return null;
   }
 
-  private executeImportStatement(stmt: AST.ImportStatement): GucciValue {
-    // Imports are handled at compile time in a full implementation
-    console.log(`[Import] Module: ${stmt.module}${stmt.alias ? ` as ${stmt.alias}` : ''}`);
+  private executeEnumDeclaration(stmt: AST.EnumDeclaration, env: Environment): GucciValue {
+    // Store the enum definition
+    this.enumDefs.set(stmt.name, stmt);
+    
+    // Create a namespace object for the enum
+    const enumNamespace: GucciStruct = { __type: `Enum<${stmt.name}>` };
+    
+    // Create a constructor/matcher for each variant
+    for (const variant of stmt.variants) {
+      if (variant.data && variant.data.length > 0) {
+        // Variant with associated data (algebraic data type)
+        const variantConstructor: GucciBuiltin = {
+          __callable: 'builtin',
+          name: `${stmt.name}.${variant.name}`,
+          fn: (...args: GucciValue[]) => {
+            const instance: GucciStruct = {
+              __type: stmt.name,
+              __variant: variant.name as unknown as GucciValue,
+            };
+            // Store each data field with numbered keys
+            for (let i = 0; i < args.length; i++) {
+              instance[`_${i}`] = args[i];
+            }
+            // Also provide a 'value' field for single-value variants
+            if (args.length === 1) {
+              instance.value = args[0];
+            }
+            // Provide a 'data' array containing all values
+            instance.data = args as GucciValue[];
+            return instance;
+          },
+        };
+        enumNamespace[variant.name] = variantConstructor;
+      } else {
+        // Simple unit variant (no associated data)
+        const unitVariant: GucciStruct = {
+          __type: stmt.name,
+          __variant: variant.name as unknown as GucciValue,
+        };
+        enumNamespace[variant.name] = unitVariant;
+      }
+    }
+    
+    // Define the enum namespace in the environment
+    env.define(stmt.name, enumNamespace);
+    
     return null;
+  }
+
+  private async executeImportStatement(stmt: AST.ImportStatement, env: Environment): Promise<GucciValue> {
+    // Resolve the module path
+    const moduleName = stmt.module;
+    let modulePath: string;
+
+    // Check if it's a relative or absolute path
+    if (moduleName.startsWith('./') || moduleName.startsWith('../') || moduleName.startsWith('/')) {
+      modulePath = path.resolve(this.currentFilePath, moduleName);
+    } else {
+      // Look for module in current directory
+      modulePath = path.resolve(this.currentFilePath, moduleName);
+    }
+
+    // Add .gucci extension if not present
+    if (!modulePath.endsWith('.gucci')) {
+      modulePath += '.gucci';
+    }
+
+    // Check cache first
+    if (this.moduleCache.has(modulePath)) {
+      const cachedModule = this.moduleCache.get(modulePath)!;
+      const alias = stmt.alias || moduleName.replace(/\.gucci$/, '').split('/').pop() || moduleName;
+      this.defineModuleExports(env, cachedModule, alias);
+      return null;
+    }
+
+    // Read the file
+    let source: string;
+    try {
+      source = fs.readFileSync(modulePath, 'utf-8');
+    } catch (e) {
+      throw new Error(`Cannot import module '${moduleName}': File not found at ${modulePath}`);
+    }
+
+    // Parse the file
+    const lexer = new Lexer(source);
+    const tokens = lexer.tokenize();
+    const parser = new Parser(tokens);
+    const ast = parser.parse();
+
+    // Create a new environment for the module
+    const moduleEnv = new Environment();
+    
+    // Copy builtins to module environment
+    this.copyBuiltins(moduleEnv);
+
+    // Save current file path and update for the module
+    const previousFilePath = this.currentFilePath;
+    this.currentFilePath = path.dirname(modulePath);
+
+    // Execute the module
+    for (const statement of ast.body) {
+      await this.executeStatement(statement, moduleEnv);
+    }
+
+    // Restore current file path
+    this.currentFilePath = previousFilePath;
+
+    // Create module exports
+    const moduleExports = new Map<string, GucciValue>();
+    
+    // Export all top-level definitions from the module environment
+    for (const [name, value] of moduleEnv.values.entries()) {
+      // Skip builtins
+      if (!this.isBuiltinName(name)) {
+        moduleExports.set(name, value);
+      }
+    }
+
+    // Also export struct and class definitions
+    for (const [name, def] of this.structDefs.entries()) {
+      if (!moduleExports.has(name)) {
+        // Create a constructor function for the struct
+        moduleExports.set(name, this.createStructConstructor(name, def));
+      }
+    }
+
+    const module: GucciModule = {
+      __type: 'module',
+      name: moduleName,
+      exports: moduleExports,
+    };
+
+    // Cache the module
+    this.moduleCache.set(modulePath, module);
+
+    // Define in calling environment
+    const alias = stmt.alias || moduleName.replace(/\.gucci$/, '').split('/').pop() || moduleName;
+    this.defineModuleExports(env, module, alias);
+
+    return null;
+  }
+
+  private defineModuleExports(env: Environment, module: GucciModule, alias: string): void {
+    // Create a struct-like object containing all exports
+    const moduleObj: GucciStruct = { __type: 'module' };
+    for (const [name, value] of module.exports.entries()) {
+      moduleObj[name] = value;
+    }
+    env.define(alias, moduleObj);
+  }
+
+  private copyBuiltins(env: Environment): void {
+    const builtinNames = [
+      'print', 'input', 'type', 'len', 'range', 'push', 'pop', 'slice',
+      'map', 'filter', 'reduce', 'abs', 'min', 'max', 'floor', 'ceil',
+      'round', 'sqrt', 'pow', 'str', 'num', 'split', 'join', 'upper',
+      'lower', 'trim', 'contains', 'sleep', 'time', 'random', 'randint',
+      'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'log', 'log10',
+      'exp', 'PI', 'E', 'json_parse', 'json_stringify', 'assert', 'now',
+      'date', 'date_format', 'reverse', 'sort', 'find', 'findIndex',
+      'every', 'some', 'flat', 'replace', 'startsWith', 'endsWith',
+      'charAt', 'repeat', 'padStart', 'padEnd', 'keys', 'values',
+      'entries', 'hasKey', 'read_file', 'write_file', 'append_file',
+      'file_exists', 'delete_file', 'list_dir', 'make_dir'
+    ];
+    
+    for (const name of builtinNames) {
+      try {
+        env.define(name, this.globalEnv.get(name));
+      } catch {
+        // Builtin not found, skip
+      }
+    }
+  }
+
+  private isBuiltinName(name: string): boolean {
+    const builtinNames = new Set([
+      'print', 'input', 'type', 'len', 'range', 'push', 'pop', 'slice',
+      'map', 'filter', 'reduce', 'abs', 'min', 'max', 'floor', 'ceil',
+      'round', 'sqrt', 'pow', 'str', 'num', 'split', 'join', 'upper',
+      'lower', 'trim', 'contains', 'sleep', 'time', 'random', 'randint',
+      'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'log', 'log10',
+      'exp', 'PI', 'E', 'json_parse', 'json_stringify', 'assert', 'now',
+      'date', 'date_format', 'reverse', 'sort', 'find', 'findIndex',
+      'every', 'some', 'flat', 'replace', 'startsWith', 'endsWith',
+      'charAt', 'repeat', 'padStart', 'padEnd', 'keys', 'values',
+      'entries', 'hasKey', 'read_file', 'write_file', 'append_file',
+      'file_exists', 'delete_file', 'list_dir', 'make_dir'
+    ]);
+    return builtinNames.has(name);
+  }
+
+  private createStructConstructor(name: string, def: AST.StructDeclaration): GucciBuiltin {
+    return {
+      __callable: 'builtin',
+      name,
+      fn: (...args: GucciValue[]) => {
+        const instance: GucciStruct = { __type: name };
+        for (let i = 0; i < def.fields.length && i < args.length; i++) {
+          instance[def.fields[i].name] = args[i];
+        }
+        return instance;
+      },
+    };
   }
 
   private executePackageStatement(stmt: AST.PackageStatement, env: Environment): GucciValue {
@@ -1529,7 +2293,7 @@ export class Interpreter {
       case '=':
         env.set(expr.name, value);
         break;
-      case '+=':
+      case '+=': {
         const current = env.get(expr.name);
         if (typeof current === 'number' && typeof value === 'number') {
           env.set(expr.name, current + value);
@@ -1537,12 +2301,64 @@ export class Interpreter {
           env.set(expr.name, this.stringify(current) + this.stringify(value));
         }
         break;
-      case '-=':
+      }
+      case '-=': {
         const curr = env.get(expr.name);
         if (typeof curr === 'number' && typeof value === 'number') {
           env.set(expr.name, curr - value);
         }
         break;
+      }
+      case '*=': {
+        const curr = env.get(expr.name);
+        if (typeof curr === 'number' && typeof value === 'number') {
+          env.set(expr.name, curr * value);
+        }
+        break;
+      }
+      case '/=': {
+        const curr = env.get(expr.name);
+        if (typeof curr === 'number' && typeof value === 'number') {
+          if (value === 0) throw new Error('Division by zero');
+          env.set(expr.name, curr / value);
+        }
+        break;
+      }
+      case '%=': {
+        const curr = env.get(expr.name);
+        if (typeof curr === 'number' && typeof value === 'number') {
+          env.set(expr.name, curr % value);
+        }
+        break;
+      }
+      case '**=': {
+        const curr = env.get(expr.name);
+        if (typeof curr === 'number' && typeof value === 'number') {
+          env.set(expr.name, Math.pow(curr, value));
+        }
+        break;
+      }
+      case '&=': {
+        const curr = env.get(expr.name);
+        if (typeof curr === 'number' && typeof value === 'number') {
+          env.set(expr.name, curr & value);
+        }
+        break;
+      }
+      case '|=': {
+        const curr = env.get(expr.name);
+        if (typeof curr === 'number' && typeof value === 'number') {
+          env.set(expr.name, curr | value);
+        }
+        break;
+      }
+      case '^=': {
+        const curr = env.get(expr.name);
+        if (typeof curr === 'number' && typeof value === 'number') {
+          env.set(expr.name, curr ^ value);
+        }
+        break;
+      }
     }
     
     return env.get(expr.name);

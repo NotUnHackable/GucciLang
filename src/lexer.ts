@@ -44,6 +44,7 @@ export enum TokenType {
   STAR_ASSIGN = 'STAR_ASSIGN',
   SLASH_ASSIGN = 'SLASH_ASSIGN',
   MODULO_ASSIGN = 'MODULO_ASSIGN',
+  POWER_ASSIGN = 'POWER_ASSIGN',
   AND_ASSIGN = 'AND_ASSIGN',
   OR_ASSIGN = 'OR_ASSIGN',
   XOR_ASSIGN = 'XOR_ASSIGN',
@@ -97,6 +98,7 @@ export enum TokenType {
   IN = 'IN',
   TYPEOF = 'TYPEOF',
   INSTANCEOF = 'INSTANCEOF',
+  ENUM = 'ENUM',
   NULL = 'NULL',
   
   // Special
@@ -155,6 +157,7 @@ export class Lexer {
     'in': TokenType.IN,
     'typeof': TokenType.TYPEOF,
     'instanceof': TokenType.INSTANCEOF,
+    'enum': TokenType.ENUM,
     'null': TokenType.NULL,
     'true': TokenType.BOOLEAN,
     'false': TokenType.BOOLEAN,
@@ -368,7 +371,12 @@ export class Lexer {
       case '*':
         if (next === '*') {
           this.advance();
-          this.addToken(TokenType.POWER, '**');
+          if (this.peek() === '=') {
+            this.advance();
+            this.addToken(TokenType.POWER_ASSIGN, '**=');
+          } else {
+            this.addToken(TokenType.POWER, '**');
+          }
         } else if (next === '=') {
           this.advance();
           this.addToken(TokenType.STAR_ASSIGN, '*=');

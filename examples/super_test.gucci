@@ -1,0 +1,21 @@
+# Test super keyword for calling parent methods
+
+print "=== Super Keyword Test ==="
+
+class Vehicle
+  name String
+  speed Int
+  info(self) = "Vehicle: {self.name} at {self.speed} mph"
+
+class Car extends Vehicle
+  brand String
+  # Try calling super.info() would need special handling
+  carInfo(self) = "Car: {self.brand} {self.name} at {self.speed} mph"
+
+car = Car("Sedan", 60, "Toyota")
+print "Testing car info:"
+print car.carInfo
+print "Direct name access: " + car.name
+
+print ""
+print "Super keyword test complete!"

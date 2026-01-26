@@ -15,6 +15,7 @@ export type Statement =
   | StructDeclaration
   | ClassDeclaration
   | MethodDeclaration
+  | EnumDeclaration
   | IfStatement
   | ForStatement
   | WhileStatement
@@ -64,6 +65,18 @@ export interface StructDeclaration {
 export interface StructField {
   name: string;
   fieldType: string;
+}
+
+export interface EnumDeclaration {
+  type: 'EnumDeclaration';
+  name: string;
+  variants: EnumVariant[];
+  line: number;
+}
+
+export interface EnumVariant {
+  name: string;
+  data?: string[]; // Optional data types for algebraic data types
 }
 
 export interface MethodDeclaration {
