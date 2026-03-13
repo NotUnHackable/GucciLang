@@ -12,6 +12,8 @@ Cargo.lock
 .vscode/
 .idea/
 
+opencode.json
+
 # OS
 .DS_Store
 Thumbs.db
